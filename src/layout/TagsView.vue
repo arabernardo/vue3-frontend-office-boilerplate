@@ -10,11 +10,11 @@
 			class="tab-wrapper"
 			v-model="activeTab"
 			type="card"
-			@tab-click="(tab) => clickTabEvent(tab)"
-			@tab-remove="(tab) => closeTabEvent(tab)">
+			@tab-click="clickTabEvent"
+			@tab-remove="closeTabEvent">
 			<el-tab-pane
-				v-for="(tag, index) in validTags"
-				:key="index"
+				v-for="tag in validTags"
+				:key="tag.name"
 				:label="tag.fullName"
 				:name="tag.name"
 				:closable="validTags.length > 1">
@@ -62,20 +62,23 @@
 					<component
 						:is="Component"
 						:key="route.fullPath"
-						:ref="(el: any) => (tabRefs[route.fullPath] = el)" />
+						:ref="
+							(instance: Element | ComponentPublicInstance | null) =>
+								setTabRef(route.fullPath, instance)
+						" />
 				</KeepAlive>
 			</RouterView>
 		</el-tabs>
 	</div>
 </template>
 <script setup lang="ts" name="TagsView">
-import { onMounted, ref, watch, computed } from 'vue'
+import { computed, onMounted, ref, watch, type ComponentPublicInstance } from 'vue'
 import { useUserStore } from '@/stores'
 import type { Tags } from '@/stores/useUserStore'
 import { useRouter, useRoute } from 'vue-router'
 // import { useI18n } from 'vue-i18n'
 import { useTabs, normalizeTabBasePath } from '@/composables/useTabs'
-import { ElLoading } from 'element-plus'
+import { ElLoading, type TabPaneName, type TabsPaneContext } from 'element-plus'
 import LanguageTransferBtn from './LanguageTransferBtn.vue'
 import { isDevelopment } from '@/composables/common'
 
@@ -87,7 +90,21 @@ const route = useRoute()
 // Remove redundant local tags ref and use store directly
 const activeTab = ref<string>()
 
-const tabRefs = ref<Record<string, any>>({}) // Store refs to each tab page
+type TabComponentInstance = ComponentPublicInstance & {
+	resetFormData?: () => void
+}
+
+const tabRefs = ref<Record<string, TabComponentInstance>>({})
+
+function setTabRef(path: string, instance: Element | ComponentPublicInstance | null): void {
+	if (!instance) {
+		delete tabRefs.value[path]
+		return
+	}
+
+	if (instance instanceof Element) return
+	tabRefs.value[path] = instance
+}
 
 // Filter out undefined or invalid tabs
 const validTags = computed(() => {
@@ -145,7 +162,9 @@ function syncTabHighlightFromRoute(): void {
 /** Navigate to tab path without adding a history entry. 中文：跳转到标签路径且不新增历史记录。 */
 function replaceRouteForTab(tab: Tags): void {
 	if (isSameTabRoute(tab)) return
-	void router.replace(getTabNavigationTarget(tab)).catch(() => {})
+	void router.replace(getTabNavigationTarget(tab)).catch((error: unknown) => {
+		console.error('Failed to navigate to selected tab.', error)
+	})
 }
 
 /** Apply stored tab to UI, menu, and router (including when activeTab unchanged). 中文：将已存标签同步到 UI、菜单与路由（activeTab 未变时也执行）。 */
@@ -176,67 +195,57 @@ onMounted(() => {
 	}
 })
 
-const clickTabEvent = (item: any) => {
-	const name = item.props.name as string
+const clickTabEvent = (item: TabsPaneContext): void => {
+	const name = item.props.name
+	if (typeof name !== 'string') return
+
 	const selectedTab = userStore.tagList.find((tab) => tab.name === name)
 	if (!selectedTab) return
 	userStore.setActiveTab(name)
 	userStore.changeMenuIndex(selectedTab.index)
 }
 
-const closeTabEvent = async (item: any) => {
-	// Add loading indicator
+const closeTabEvent = (item: TabPaneName): void => {
+	const selectedTab = userStore.tagList.find((tab) => tab.name === String(item))
+	if (!selectedTab) return
+
 	const loading = ElLoading.service({
 		lock: true,
 		text: 'Loading',
 		background: 'rgba(0, 0, 0, 0.55)',
 	})
 
-	if (item) {
-		const tabComponent = tabRefs.value[route.fullPath]
-		if (tabComponent && tabComponent.resetFormData) {
-			console.log('~~~reset!')
-			loading.close()
-			tabComponent.resetFormData()
-		}
-
-		userStore.tagList.map((tag) => {
-			if (tag.name === item) {
-				userStore.deleteTagList(tag)
-				removeTab(tag.path)
-				const lastTab = userStore.tagList[userStore.tagList.length - 1]
-				userStore.setActiveTab(lastTab?.name as string)
-				userStore.changeMenuIndex(lastTab?.index)
-				if (lastTab) {
-					loading.close()
-					router.push(normalizeTabBasePath(lastTab.path))
-				}
-			}
-		})
+	try {
+		tabRefs.value[route.fullPath]?.resetFormData?.()
+		removeTab(selectedTab.path)
+	} finally {
+		loading.close()
 	}
 }
 
-const closeAllTagEvent = async () => {
-	// Add loading indicator
+const closeAllTagEvent = (): void => {
 	const loading = ElLoading.service({
 		lock: true,
 		text: 'Loading',
 		background: 'rgba(0, 0, 0, 0.55)',
 	})
 
-	userStore.clearTagList()
-	userStore.changeMenuIndex('1')
-	userStore.setLastVisitedPage({
-		name: 'Dashboard',
-		path: '/Dashboard',
-		index: '1',
-	})
-	userStore.activeTab = 'Dashboard'
-	router.push('/Dashboard')
-
-	userStore.resetStore() // add function to reset store
-
-	loading.close()
+	try {
+		userStore.clearTagList()
+		userStore.changeMenuIndex('1')
+		userStore.setLastVisitedPage({
+			name: 'Dashboard',
+			path: '/Dashboard',
+			index: '1',
+		})
+		userStore.activeTab = 'Dashboard'
+		void router.push('/Dashboard').catch((error: unknown) => {
+			console.error('Failed to navigate to Dashboard after closing tabs.', error)
+		})
+		userStore.resetStore()
+	} finally {
+		loading.close()
+	}
 }
 
 watch(
@@ -326,7 +335,7 @@ watch(
 	height: 60px;
 	z-index: 1;
 	flex: 1;
-	min-width: 50;
+	min-width: 50px;
 	max-width: 120px;
 	white-space: nowrap;
 	overflow: hidden;
@@ -443,6 +452,7 @@ watch(
 }
 
 /* Style RouterView > KeepAlive > Component */
+/* TODO: Consolidate duplicate tab style rules below. 中文：合并下方重复的标签样式规则。 */
 .tag-container {
 	width: 100%;
 }
@@ -509,7 +519,7 @@ watch(
 	height: 52px;
 	z-index: 1;
 	flex: 1;
-	min-width: 50;
+	min-width: 50px;
 	max-width: 120px;
 	white-space: nowrap;
 	overflow: hidden;

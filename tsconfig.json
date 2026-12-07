@@ -8,7 +8,7 @@
 		"lib": ["ESNext", "DOM", "DOM.Iterable"],
 		"skipLibCheck": true,
 
-		"moduleResolution": "node",
+		"moduleResolution": "bundler",
 		"esModuleInterop": true,
 		"allowImportingTsExtensions": true,
 		"resolveJsonModule": true,
@@ -19,7 +19,6 @@
 		"strict": true,
 		"noUnusedLocals": true,
 		"noFallthroughCasesInSwitch": true,
-		"baseUrl": ".",
 		"paths": {
 			"@/*": ["./src/*"],
 			"~/*": ["./types/*"]

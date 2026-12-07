@@ -1,10 +1,7 @@
 import { defineStore } from 'pinia'
 import { nextTick } from 'vue'
-import { useRouter } from 'vue-router'
 import { getOMSinfo, getToken } from '@/utils/digi-iframyee'
 import { getMenu } from '@/layout/api'
-
-const router = useRouter()
 
 export interface Tags {
 	path: string
@@ -215,7 +212,6 @@ export const useUserStore = defineStore('useUserStore', {
 
 				if (!data?.menuInfos) {
 					this.resetStore()
-					void router.push({ path: '/403' })
 					// await this.fetchMenu()
 					return
 				}
@@ -269,13 +265,6 @@ export const useUserStore = defineStore('useUserStore', {
 		},
 		changeMenuIndex(value: string) {
 			this.menu.index = value
-		},
-		checkAccessType() {
-			if (this.omsAccessOnly) {
-				void router.push({ name: 'Unauthorized403', replace: true })
-			} else {
-				void router.push({ name: 'Login' })
-			}
 		},
 		extractPermissions(data: MenuPermissionItem[]): string[] {
 			const permissions: string[] = []
@@ -365,12 +354,8 @@ export const useUserStore = defineStore('useUserStore', {
 				this.tagList.splice(targetIndex, 1)
 			}
 			if (this.tagList.length === 0) {
-				// console.log(router)
-				const path = '/'
 				this.tagList.push(this.homeTag)
 				this.activeTab = 'Dashboard'
-				// console.log('tag',path)
-				void router.push({ path: path })
 			} else {
 				let targetTag = null
 				if (tag.active) {
@@ -382,7 +367,6 @@ export const useUserStore = defineStore('useUserStore', {
 				}
 				if (targetTag != null) {
 					targetTag.active = true
-					// router.push({ path: targetTag.path })
 				}
 			}
 			localStorage.setItem('TAG_LIST', JSON.stringify(this.tagList))

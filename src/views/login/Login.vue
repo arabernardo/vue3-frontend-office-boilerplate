@@ -37,6 +37,7 @@
 					:size="'large'"
 					:label-position="'top'"
 					class="login-form">
+					<!-- TODO: Replace demo credentials and browser-generated token with server authentication before production. 中文：上线前将演示凭据和浏览器生成的令牌替换为服务端认证。 -->
 					<el-form-item
 						:label="$t('Username')"
 						prop="username">
@@ -59,6 +60,7 @@
 							clearable />
 					</el-form-item>
 
+					<!-- TODO: Implement a password reset flow instead of this placeholder link. 中文：实现密码重置流程，替换当前占位链接。 -->
 					<div class="reset-password">
 						<a
 							href="#"
@@ -68,14 +70,22 @@
 					</div>
 
 					<el-form-item class="button-container">
-						<div
+						<button
+							type="button"
 							class="join-button-image"
-							@click="submitForm(ruleFormRef)"
-							:class="{ disabled: !ruleForm.username || !ruleForm.password }">
+							:disabled="!ruleForm.username || !ruleForm.password || isSubmitting"
+							:aria-busy="isSubmitting"
+							@click="submitForm(ruleFormRef)">
 							<img
 								src="@/assets/imges/login/join-button.png"
 								alt="Join" />
-						</div>
+							<span
+								v-if="isSubmitting"
+								class="loading-indicator"
+								aria-hidden="true">
+								<span class="loading-spinner"></span>
+							</span>
+						</button>
 					</el-form-item>
 				</el-form>
 			</div>
@@ -84,7 +94,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, reactive, onBeforeMount } from 'vue'
+import { ref, reactive } from 'vue'
 import { useUserStore } from '@/stores/index'
 import { useRouter } from 'vue-router'
 import { FormInstance, FormRules } from 'element-plus'
@@ -92,6 +102,7 @@ import { useI18n } from 'vue-i18n'
 const _useUserStore = useUserStore()
 const router = useRouter()
 
+// TODO: Declare @vueuse/core as a direct dependency for this import. 中文：将 @vueuse/core 声明为直接依赖。
 import { useDark, useToggle } from '@vueuse/core'
 const isDark = useDark({
 	selector: 'html',
@@ -106,6 +117,7 @@ const toggleDark = useToggle(isDark)
 toggleDark(_useUserStore.getDarkSwitch)
 
 const ruleFormRef = ref<FormInstance>()
+const isSubmitting = ref(false)
 
 const ruleForm = reactive({
 	username: 'admin',
@@ -136,42 +148,46 @@ const rules = reactive<FormRules<typeof ruleForm>>({
 })
 
 const submitForm = (formEl: FormInstance | undefined) => {
-	if (!formEl) return
+	if (!formEl || isSubmitting.value) return
 	void formEl.validate((valid) => {
-		if (valid) {
+		if (!valid) return
+
+		isSubmitting.value = true
+		sessionStorage.setItem('gliLogin', 'true')
+
+		ruleForm.username = ruleForm.username.trim()
+		ruleForm.password = ruleForm.password.trim()
+
+		window.setTimeout(() => {
+			const objs = {
+				username: ruleForm.username,
+				token: '1234567',
+			}
 			sessionStorage.setItem('gliLogin', 'true')
-
-			ruleForm.username = ruleForm.username.trim()
-			ruleForm.password = ruleForm.password.trim()
-
-			setTimeout(() => {
-				const objs = {
-					username: ruleForm.username,
-					token: '1234567',
-				}
-				sessionStorage.setItem('gliLogin', 'true')
-				sessionStorage.setItem('OMS_TOKEN', objs.token)
-				sessionStorage.setItem(
-					'OMS_AUTHRIZATION',
-					JSON.stringify({
-						username: objs.username,
-					})
-				)
-
-				_useUserStore.updateUserInfo({
-					userName: ruleForm.username,
-					token: objs.token,
+			sessionStorage.setItem('OMS_TOKEN', objs.token)
+			sessionStorage.setItem(
+				'OMS_AUTHRIZATION',
+				JSON.stringify({
+					username: objs.username,
 				})
+			)
 
-				void router.push({ name: 'Dashboard' })
-			}, 2000)
-		}
+			_useUserStore.updateUserInfo({
+				userName: ruleForm.username,
+				token: objs.token,
+			})
+
+			void router
+				.push({ name: 'Dashboard' })
+				.catch((error: unknown) => {
+					console.error('Login navigation failed.', error)
+				})
+				.finally(() => {
+					isSubmitting.value = false
+				})
+		}, 2000)
 	})
 }
-
-onBeforeMount(() => {
-	_useUserStore.checkAccessType()
-})
 </script>
 
 <style scoped lang="scss">
@@ -388,11 +404,17 @@ onBeforeMount(() => {
 					margin-top: 0;
 
 					.join-button-image {
+						position: relative;
+						display: block;
 						width: 250px;
 						height: 74px;
+						padding: 0;
+						border: 0;
+						background: transparent;
 						border-radius: 99px;
 						cursor: pointer;
 						transition: all 0.3s ease;
+						font: inherit;
 
 						img {
 							width: 100%;
@@ -401,24 +423,53 @@ onBeforeMount(() => {
 							border-radius: 99px;
 						}
 
-						&:hover:not(.disabled) {
+						&:hover:not(:disabled) {
 							transform: translateY(-2px);
 							filter: brightness(1.1);
 						}
 
-						&.disabled {
+						&:disabled {
 							opacity: 0.5;
-							cursor: not-allowed;
+							cursor: wait;
 
 							&:hover {
 								transform: none;
 								filter: none;
 							}
 						}
+
+						.loading-indicator {
+							position: absolute;
+							inset: 0;
+							display: flex;
+							align-items: center;
+							justify-content: center;
+							gap: 10px;
+							border-radius: inherit;
+							background: rgba(17, 24, 39, 0.72);
+							color: #ffffff;
+							font-size: 16px;
+							font-weight: 600;
+						}
+
+						.loading-spinner {
+							width: 18px;
+							height: 18px;
+							border: 2px solid rgba(255, 255, 255, 0.4);
+							border-top-color: #ffffff;
+							border-radius: 50%;
+							animation: login-spinner-rotation 0.8s linear infinite;
+						}
 					}
 				}
 			}
 		}
+	}
+}
+
+@keyframes login-spinner-rotation {
+	to {
+		transform: rotate(360deg);
 	}
 }
 </style>

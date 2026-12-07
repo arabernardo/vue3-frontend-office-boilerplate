@@ -18,6 +18,7 @@
 					style="margin-right: 10px" />
 				{{ $t('Dashboard.AppTitle') }}
 			</h1>
+			<!-- TODO: Replace demo role, IP, and timestamp fallbacks with real values or localized empty states. 中文：将演示角色、IP 和时间回退值替换为真实数据或本地化空状态。 -->
 			<el-row
 				style="margin-bottom: 30px; width: 100%"
 				:gutter="20">
