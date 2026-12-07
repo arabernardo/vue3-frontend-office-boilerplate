@@ -9,11 +9,13 @@ This repository uses:
 - Vue 3
 - TypeScript
 - Vite
-- Pinia
+- Pinia 3 (with pinia-plugin-persistedstate 4)
 - Element Plus
 - Vue Router
 - Vue I18n
 - Axios
+- Vitest (unit tests)
+- Sentry (optional error tracking)
 
 ## Prerequisites
 
@@ -78,6 +80,12 @@ VITE_OMS_BASE_API_MODULE_PATH=/admin
 # Optional: Port Configuration (defaults to 8095)
 VITE_STORAGE_KEY=mothership_storage
 VITE_PORT=8095
+
+# Optional: RSA public key for encrypting sensitive fields (PEM, one line)
+VITE_RSA_PUBLIC_KEY=
+
+# Optional: Sentry DSN; error tracking stays off when empty
+VITE_SENTRY_DSN=
 ```
 
 ### Environment Variable Descriptions
@@ -89,6 +97,8 @@ VITE_PORT=8095
 - `VITE_OMS_BASE_API_MODULE_PATH`: API path prefix for OMS proxy configuration (optional)
 - `VITE_STORAGE_KEY`: Key prefix used for localStorage/sessionStorage (optional)
 - `VITE_PORT`: Development server port (defaults to 8095 if not specified)
+- `VITE_RSA_PUBLIC_KEY`: RSA public key used by `encryptValue()` in `src/utils/encrypt.ts`. Encryption throws if it is missing, so set it wherever encryption is used (optional)
+- `VITE_SENTRY_DSN`: Sentry project DSN. When set, Sentry loads and reports unhandled errors; when empty, it is never loaded (optional)
 
 **Note**: Update the API URLs to match your backend server configuration.
 
@@ -138,6 +148,14 @@ npm run preview
 - `npm run preview` - Preview production build
 - `npm run lint` - Run ESLint to check code quality
 - `npm run lint:fix` - Run ESLint and automatically fix issues
+- `npm run format` - Format all files with Prettier
+- `npm run format:check` - Check formatting without changing files
+- `npm run test` - Run unit tests in watch mode (Vitest)
+- `npm run test:run` - Run unit tests once
+
+A pre-commit hook (simple-git-hooks + lint-staged) runs ESLint and Prettier on staged files. It is installed automatically by `npm install`.
+
+In development, open `/Components` to see live examples of the shared components (BaseFormDialog, BaseAccordion, BaseDataTable).
 
 ## Project Structure
 
@@ -1040,7 +1058,7 @@ src/
 import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { useUserStore } from '@/stores'
+import { useAuthStore } from '@/stores'
 import { apiHelper } from '@/composables/useApiHelper'
 import type { User } from '@/types/user'
 ```

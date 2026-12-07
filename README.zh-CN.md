@@ -9,11 +9,13 @@
 - Vue 3
 - TypeScript
 - Vite
-- Pinia
+- Pinia 3（配合 pinia-plugin-persistedstate 4）
 - Element Plus
 - Vue Router
 - Vue I18n
 - Axios
+- Vitest（单元测试）
+- Sentry（可选的错误监控）
 
 ## 前置要求
 
@@ -78,6 +80,12 @@ VITE_OMS_BASE_API_MODULE_PATH=/admin
 # 可选：端口配置（默认为 8095）
 VITE_STORAGE_KEY=mothership_storage
 VITE_PORT=8095
+
+# 可选：用于加密敏感字段的 RSA 公钥（PEM，单行）
+VITE_RSA_PUBLIC_KEY=
+
+# 可选：Sentry DSN；留空则不启用错误监控
+VITE_SENTRY_DSN=
 ```
 
 ### 环境变量说明
@@ -89,6 +97,8 @@ VITE_PORT=8095
 - `VITE_OMS_BASE_API_MODULE_PATH`: OMS 代理配置的 API 路径前缀（可选）
 - `VITE_STORAGE_KEY`: 用于 localStorage/sessionStorage 的键前缀（可选）
 - `VITE_PORT`: 开发服务器端口（如果未指定，默认为 8095）
+- `VITE_RSA_PUBLIC_KEY`: `src/utils/encrypt.ts` 中 `encryptValue()` 使用的 RSA 公钥。缺失时加密会抛出错误，凡使用加密的环境都需配置（可选）
+- `VITE_SENTRY_DSN`: Sentry 项目 DSN。配置后会加载 Sentry 并上报未处理错误；留空则完全不加载（可选）
 
 **注意**：请更新 API URL 以匹配您的后端服务器配置。
 
@@ -138,6 +148,14 @@ npm run preview
 - `npm run preview` - 预览生产构建
 - `npm run lint` - 运行 ESLint 检查代码质量
 - `npm run lint:fix` - 运行 ESLint 并自动修复问题
+- `npm run format` - 使用 Prettier 格式化所有文件
+- `npm run format:check` - 检查格式但不修改文件
+- `npm run test` - 以监听模式运行单元测试（Vitest）
+- `npm run test:run` - 单次运行单元测试
+
+提交前钩子（simple-git-hooks + lint-staged）会对暂存文件运行 ESLint 和 Prettier，执行 `npm install` 时自动安装。
+
+开发环境下访问 `/Components` 可查看共享组件（BaseFormDialog、BaseAccordion、BaseDataTable）的实时示例。
 
 ## 项目结构
 
@@ -1034,7 +1052,7 @@ src/
 import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { useUserStore } from '@/stores'
+import { useAuthStore } from '@/stores'
 import { apiHelper } from '@/composables/useApiHelper'
 import type { User } from '@/types/user'
 ```
