@@ -15,7 +15,7 @@ export const apiHelper = (model: string) => {
 
 	const getOne = async (id: number | string, path?: string) => {
 		return await service({
-			url: model + path || '' + `/${id}`,
+			url: `${model}${path ?? ''}/${id}`,
 			method: 'GET',
 			loading: true,
 			headers: {

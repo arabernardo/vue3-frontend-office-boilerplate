@@ -9,5 +9,6 @@
 	"bracketSameLine": true,
 	"htmlWhitespaceSensitivity": "ignore",
 	"arrowParens": "always",
-	"singleAttributePerLine": true
+	"singleAttributePerLine": true,
+	"endOfLine": "auto"
 }

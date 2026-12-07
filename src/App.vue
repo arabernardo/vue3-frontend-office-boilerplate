@@ -1,19 +1,25 @@
 <template>
-	<RouterView />
+	<el-config-provider :locale="elementLocale">
+		<RouterView />
+	</el-config-provider>
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue'
-import { useUserStore } from './stores'
+import { computed, onMounted } from 'vue'
+import { useTabsStore } from '@/stores'
 import { useI18n } from 'vue-i18n'
+import { isAllowedOrigin } from '@/utils/origin'
+import elementEn from 'element-plus/es/locale/lang/en'
+import elementZhCn from 'element-plus/es/locale/lang/zh-cn'
 
-const userStore = useUserStore()
+const tabsStore = useTabsStore()
 const { locale } = useI18n()
+
+// Element Plus built-in text (pagination, empty states, pickers) follows the app language. 中文：Element Plus 内置文案跟随应用语言。
+const elementLocale = computed(() => (locale.value === 'zhCn' ? elementZhCn : elementEn))
 
 // Function to apply language to iframe
 const applyLanguageToIframe = (language: string, localeValue: string) => {
-	console.log('Applying language to iframe:', language, localeValue)
-
 	// Update the i18n locale
 	if (localeValue === 'zh-CN' || localeValue === 'zhCn') {
 		locale.value = 'zhCn'
@@ -22,9 +28,6 @@ const applyLanguageToIframe = (language: string, localeValue: string) => {
 		locale.value = 'en'
 		localStorage.setItem('lang', 'en')
 	}
-
-	// You can add additional iframe-specific logic here if needed
-	// For example, if you need to communicate with parent window or other iframes
 }
 
 interface LanguageUpdateMessage {
@@ -44,29 +47,25 @@ const isLanguageUpdateMessage = (data: unknown): data is LanguageUpdateMessage =
 
 // Message listener for iframe communication
 window.addEventListener('message', (event: MessageEvent<unknown>) => {
-	console.log('Iframe received message:', event.data)
+	if (!isAllowedOrigin(event.origin)) return
 
 	if (isLanguageUpdateMessage(event.data)) {
-		const { language, locale: localeValue, timestamp } = event.data
+		const { language, locale: localeValue } = event.data
 
-		console.log('Language update received:', language)
-		console.log('Locale update received:', localeValue)
-		console.log('language update time:', timestamp)
 		// Apply the language to your iframe
 		applyLanguageToIframe(language, localeValue)
 	}
 })
 
 onMounted(() => {
-	console.log('app--onMounted')
 	// Clean up any corrupted tab data after app is mounted
-	userStore.cleanupTagList()
+	tabsStore.cleanupTagList()
 
 	// Debug logging in development
 	if (import.meta.env.DEV) {
 		// Periodic cleanup check in development to catch undefined tabs
 		setInterval(() => {
-			const hasInvalidTabs = userStore.tagList.some(
+			const hasInvalidTabs = tabsStore.tagList.some(
 				(tag) =>
 					!tag ||
 					typeof tag !== 'object' ||
@@ -82,13 +81,9 @@ onMounted(() => {
 
 			if (hasInvalidTabs) {
 				console.warn('🚨 Invalid tabs detected, running cleanup...')
-				userStore.cleanupTagList()
+				tabsStore.cleanupTagList()
 			}
 		}, 5000) // Check every 5 seconds in development
 	}
-})
-
-onMounted(() => {
-	console.log('app--onMounted')
 })
 </script>

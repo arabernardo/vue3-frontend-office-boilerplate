@@ -35,7 +35,7 @@
 							v-if="validTags.length > 1"
 							class="custom-close-icon"
 							@click.stop="closeTabEvent(tag.name)">
-							<img src="@/assets/imges/Close.svg" />
+							<img src="@/assets/images/Close.svg" />
 						</el-icon>
 					</div>
 				</template>
@@ -50,7 +50,7 @@
 							size="20"
 							class="custom-close-icon"
 							@click="closeAllTagEvent">
-							<img src="@/assets/imges/Close.svg" />
+							<img src="@/assets/images/Close.svg" />
 						</el-icon>
 					</el-tooltip>
 				</template>
@@ -73,18 +73,19 @@
 </template>
 <script setup lang="ts" name="TagsView">
 import { computed, onMounted, ref, watch, type ComponentPublicInstance } from 'vue'
-import { useUserStore } from '@/stores'
-import type { Tags } from '@/stores/useUserStore'
+import { useTabsStore, useUiStore } from '@/stores'
+import type { Tags } from '@/stores/useTabsStore'
 import { useRouter, useRoute } from 'vue-router'
-// import { useI18n } from 'vue-i18n'
+import { useI18n } from 'vue-i18n'
 import { useTabs, normalizeTabBasePath } from '@/composables/useTabs'
 import { ElLoading, type TabPaneName, type TabsPaneContext } from 'element-plus'
 import LanguageTransferBtn from './LanguageTransferBtn.vue'
 import { isDevelopment } from '@/composables/common'
 
-// const { t } = useI18n()
+const { t } = useI18n()
 const { removeTab, cachedTabs } = useTabs()
-const userStore = useUserStore()
+const tabsStore = useTabsStore()
+const uiStore = useUiStore()
 const router = useRouter()
 const route = useRoute()
 // Remove redundant local tags ref and use store directly
@@ -108,16 +109,16 @@ function setTabRef(path: string, instance: Element | ComponentPublicInstance | n
 
 // Filter out undefined or invalid tabs
 const validTags = computed(() => {
-	return userStore.tagList.filter(
+	return tabsStore.tagList.filter(
 		(tag) => tag && typeof tag === 'object' && tag.name && tag.path && tag.fullName && tag.index
 	)
 })
 
 /** Resolve persisted active tab by store name or `active` flag. 中文：按 store 名称或 active 标记解析当前标签页。 */
 function resolveStoredTab(): Tags | undefined {
-	const byName = userStore.tagList.find((tab) => tab.name === userStore.getActiveTab)
+	const byName = tabsStore.tagList.find((tab) => tab.name === tabsStore.getActiveTab)
 	if (byName) return byName
-	return userStore.tagList.find((tab) => tab.active)
+	return tabsStore.tagList.find((tab) => tab.active)
 }
 
 /** Build router target from stored tab path (preserves query). 中文：根据标签存储路径生成路由目标（保留 query）。 */
@@ -147,16 +148,16 @@ function syncTabHighlightFromRoute(): void {
 	const routeName = typeof route.name === 'string' ? route.name : undefined
 	if (!routeName) return
 
-	const matchedTab = userStore.tagList.find(
+	const matchedTab = tabsStore.tagList.find(
 		(tab) =>
 			tab.name === routeName ||
 			normalizeTabBasePath(tab.path) === normalizeTabBasePath(route.fullPath)
 	)
 	if (!matchedTab) return
 
-	userStore.setActiveTab(matchedTab.name)
+	tabsStore.setActiveTab(matchedTab.name)
 	activeTab.value = matchedTab.name
-	userStore.changeMenuIndex(matchedTab.index)
+	uiStore.changeMenuIndex(matchedTab.index)
 }
 
 /** Navigate to tab path without adding a history entry. 中文：跳转到标签路径且不新增历史记录。 */
@@ -169,15 +170,15 @@ function replaceRouteForTab(tab: Tags): void {
 
 /** Apply stored tab to UI, menu, and router (including when activeTab unchanged). 中文：将已存标签同步到 UI、菜单与路由（activeTab 未变时也执行）。 */
 function activateStoredTab(tab: Tags): void {
-	userStore.setActiveTab(tab.name)
+	tabsStore.setActiveTab(tab.name)
 	activeTab.value = tab.name
-	userStore.changeMenuIndex(tab.index)
+	uiStore.changeMenuIndex(tab.index)
 	replaceRouteForTab(tab)
 }
 
 onMounted(() => {
 	const tab = resolveStoredTab()
-	const fallbackTabName = userStore.getActiveTab || 'Dashboard'
+	const fallbackTabName = tabsStore.getActiveTab || 'Dashboard'
 
 	if (tab) {
 		activateStoredTab(tab)
@@ -186,11 +187,11 @@ onMounted(() => {
 
 	syncTabHighlightFromRoute()
 	if (!activeTab.value) {
-		const fallbackTab = userStore.tagList.find((item) => item.name === fallbackTabName)
+		const fallbackTab = tabsStore.tagList.find((item) => item.name === fallbackTabName)
 		if (fallbackTab) {
 			activateStoredTab(fallbackTab)
 		} else {
-			userStore.setActiveTab(fallbackTabName)
+			tabsStore.setActiveTab(fallbackTabName)
 		}
 	}
 })
@@ -199,19 +200,19 @@ const clickTabEvent = (item: TabsPaneContext): void => {
 	const name = item.props.name
 	if (typeof name !== 'string') return
 
-	const selectedTab = userStore.tagList.find((tab) => tab.name === name)
+	const selectedTab = tabsStore.tagList.find((tab) => tab.name === name)
 	if (!selectedTab) return
-	userStore.setActiveTab(name)
-	userStore.changeMenuIndex(selectedTab.index)
+	tabsStore.setActiveTab(name)
+	uiStore.changeMenuIndex(selectedTab.index)
 }
 
 const closeTabEvent = (item: TabPaneName): void => {
-	const selectedTab = userStore.tagList.find((tab) => tab.name === String(item))
+	const selectedTab = tabsStore.tagList.find((tab) => tab.name === String(item))
 	if (!selectedTab) return
 
 	const loading = ElLoading.service({
 		lock: true,
-		text: 'Loading',
+		text: t('common.Loading'),
 		background: 'rgba(0, 0, 0, 0.55)',
 	})
 
@@ -226,23 +227,23 @@ const closeTabEvent = (item: TabPaneName): void => {
 const closeAllTagEvent = (): void => {
 	const loading = ElLoading.service({
 		lock: true,
-		text: 'Loading',
+		text: t('common.Loading'),
 		background: 'rgba(0, 0, 0, 0.55)',
 	})
 
 	try {
-		userStore.clearTagList()
-		userStore.changeMenuIndex('1')
-		userStore.setLastVisitedPage({
+		tabsStore.clearTagList()
+		uiStore.changeMenuIndex('1')
+		tabsStore.setLastVisitedPage({
 			name: 'Dashboard',
 			path: '/Dashboard',
 			index: '1',
 		})
-		userStore.activeTab = 'Dashboard'
+		tabsStore.activeTab = 'Dashboard'
 		void router.push('/Dashboard').catch((error: unknown) => {
 			console.error('Failed to navigate to Dashboard after closing tabs.', error)
 		})
-		userStore.resetStore()
+		tabsStore.resetStore()
 	} finally {
 		loading.close()
 	}
@@ -256,12 +257,12 @@ watch(
 )
 
 watch(
-	() => userStore.activeTab,
+	() => tabsStore.activeTab,
 	(newVal) => {
 		if (!newVal) return
 		activeTab.value = newVal
 
-		const tab = userStore.tagList.find((item) => item.name === newVal)
+		const tab = tabsStore.tagList.find((item) => item.name === newVal)
 		if (tab) {
 			replaceRouteForTab(tab)
 		}

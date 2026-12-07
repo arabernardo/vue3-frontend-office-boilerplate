@@ -1,15 +1,17 @@
 import { ref } from 'vue'
 import axios, { type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
 import type { LoadingInstance } from 'element-plus/es/components/loading/src/loading'
-import encryptor from '@/utils/encrypt'
 import { ElLoading, ElMessage } from 'element-plus'
 import { getToken } from '@/utils/digi-iframyee/index.ts'
-import { useUserStore } from '@/stores/index'
-import type { ApiResponseBody, ApiService } from '~/api'
+import { useAuthStore } from '@/stores'
+import type { ApiResponse, ApiService } from '~/api'
+import i18n from '@/lang'
+
+/** Backend success code: `errorCode === API_SUCCESS_CODE`. 中文：后端成功码。 */
+export const API_SUCCESS_CODE = 1
 
 const apiUrl = import.meta.env.VITE_API_DOMAIN
 axios.defaults.headers.post['Content-Type'] = 'application/json;charset=UTF-8'
-axios.defaults.headers.post['Access-Control-Allow-Origin'] = '*'
 
 const service = axios.create({
 	baseURL: apiUrl,
@@ -18,28 +20,14 @@ const service = axios.create({
 
 service.interceptors.request.use(
 	(config: InternalAxiosRequestConfig): InternalAxiosRequestConfig => {
-		// const { method, data, headers } = config
-
-		const encryptProps = ['']
-		encryptProps.forEach((prop) => {
-			const body: unknown = config.data
-			if (body && typeof body === 'object' && prop in body) {
-				const record = body as Record<string, unknown>
-				const fieldValue = record[prop]
-				if (typeof fieldValue === 'string') {
-					record[prop] = encryptor.encrypt(fieldValue)
-				}
-			}
-		})
-
-		const userStore = useUserStore()
+		const authStore = useAuthStore()
 
 		let lang = localStorage.getItem('lang')
 		lang = lang ?? 'en'
 		// required headers: Authorization, systemid, appId, lang
 		config.headers['Authorization'] = `Bearer ${getToken()}`
-		config.headers['systemid'] = userStore.appInfo.systemId
-		config.headers['appId'] = userStore.appInfo.appId
+		config.headers['systemid'] = authStore.appInfo.systemId
+		config.headers['appId'] = authStore.appInfo.appId
 		config.headers['lang'] = lang == 'en' ? 'EN' : 'CN'
 
 		// additional headers
@@ -55,27 +43,26 @@ service.interceptors.request.use(
 		return config
 	},
 	(error: unknown) => {
-		closeApiloading()
-
 		ElMessage.error('The network request failed, please try again later')
 		return Promise.reject(error instanceof Error ? error : new Error(String(error)))
 	}
 )
 
 service.interceptors.response.use(
-	(res: AxiosResponse<ApiResponseBody>) => {
-		closeApiloading()
+	(res: AxiosResponse<ApiResponse>) => {
+		if (res.config.loading) closeApiloading()
 
 		const { errorCode, msg } = res.data
 
 		TokenExpiration(errorCode ?? 0, msg ?? '')
 
-		return res.data as unknown as AxiosResponse<ApiResponseBody>
+		return res.data as unknown as AxiosResponse<ApiResponse>
 	},
-	(error: { response?: { data?: ApiResponseBody } }) => {
-		closeApiloading()
+	(error: unknown) => {
+		if (axios.isAxiosError(error) && error.config?.loading) closeApiloading()
 
-		return error.response?.data ?? {}
+		// Reject so callers can catch HTTP/network failures. 中文：拒绝 Promise，调用方可捕获 HTTP/网络错误。
+		return Promise.reject(error instanceof Error ? error : new Error(String(error)))
 	}
 )
 
@@ -96,14 +83,21 @@ const TokenExpiration = (errorCode: number, msg: string) => {
 	}
 }
 
+// Count in-flight loading requests; close only when the last one ends. 中文：统计进行中的加载请求，最后一个结束时才关闭。
 const apiLoading = ref<LoadingInstance | undefined>()
+let pendingLoadingCount = 0
 const closeApiloading = (): void => {
-	apiLoading.value?.close()
+	pendingLoadingCount = Math.max(0, pendingLoadingCount - 1)
+	if (pendingLoadingCount === 0) {
+		apiLoading.value?.close()
+		apiLoading.value = undefined
+	}
 }
 const openApiloading = () => {
-	apiLoading.value = ElLoading.service({
+	pendingLoadingCount++
+	apiLoading.value ??= ElLoading.service({
 		lock: true,
-		text: 'Loading',
+		text: i18n.global.t('common.Loading'),
 		background: 'rgba(0, 0, 0, 0.7)',
 	})
 }

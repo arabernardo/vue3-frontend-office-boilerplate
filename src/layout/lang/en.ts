@@ -1,6 +1,7 @@
 export default {
 	Layout: {
 		Signout: 'Sign out',
+		SessionExpired: 'You are no longer authenticated. Please log in again.',
 		Dashboard: 'Dashboard',
 		'Home Page': 'Home Page',
 		Notice: 'Notice',
@@ -130,5 +131,6 @@ export default {
 		'Error Code Management': 'Error Code Management',
 		System: 'System',
 		'User Management': 'User Management',
+		'Component Showcase': 'Component Showcase',
 	},
 }

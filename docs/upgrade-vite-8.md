@@ -126,10 +126,10 @@ Do not use `dropConsole: true` unless you also want `console.warn` / `console.er
 
 Vite 8 still maps some old keys:
 
-| Old | New |
-| --- | --- |
-| `esbuild` (top-level) | `oxc` |
-| `build.rollupOptions` | `build.rolldownOptions` |
+| Old                           | New                            |
+| ----------------------------- | ------------------------------ |
+| `esbuild` (top-level)         | `oxc`                          |
+| `build.rollupOptions`         | `build.rolldownOptions`        |
 | `optimizeDeps.esbuildOptions` | `optimizeDeps.rolldownOptions` |
 
 Migrate off the old names when you touch the config.

@@ -3,7 +3,7 @@
 		<div
 			ref="MainLeftRef"
 			class="main-left"
-			:style="{ minWidth: _useUserStore.getMenuCollapse ? '70px' : '240px' }">
+			:style="{ minWidth: uiStore.getMenuCollapse ? '70px' : '240px' }">
 			<MainMenu />
 		</div>
 
@@ -17,15 +17,47 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue'
-import { useUserStore } from '@/stores/index'
+import { onBeforeUnmount, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore, useUiStore } from '@/stores'
+import { hasValidSession, isAuthEnabled, showSessionExpired } from '@/router'
 import MainMenu from './MainMenu.vue'
 import TagsView from './TagsView.vue'
 
-const _useUserStore = useUserStore()
+const authStore = useAuthStore()
+const uiStore = useUiStore()
+const router = useRouter()
+
+// Storage cleared in DevTools fires no event in this tab, so also poll. 中文：在开发者工具清除存储不会触发本页事件，因此需要轮询。
+const SESSION_CHECK_MS = 2000
+let sessionTimer: number | undefined
+let sessionLost = false
+
+const checkSession = (): void => {
+	if (!isAuthEnabled || sessionLost || hasValidSession()) return
+
+	sessionLost = true
+	authStore.updateUserInfo({ userName: '', token: '' })
+	showSessionExpired()
+	void router.replace({ name: authStore.omsAccessOnly ? 'Unauthorized403' : 'Login' })
+}
+
+const onVisibilityChange = (): void => {
+	if (document.visibilityState === 'visible') checkSession()
+}
 
 onMounted(() => {
-	console.log('Main-layout--onMounted')
+	sessionTimer = window.setInterval(checkSession, SESSION_CHECK_MS)
+	window.addEventListener('focus', checkSession)
+	window.addEventListener('storage', checkSession)
+	document.addEventListener('visibilitychange', onVisibilityChange)
+})
+
+onBeforeUnmount(() => {
+	window.clearInterval(sessionTimer)
+	window.removeEventListener('focus', checkSession)
+	window.removeEventListener('storage', checkSession)
+	document.removeEventListener('visibilitychange', onVisibilityChange)
 })
 </script>
 

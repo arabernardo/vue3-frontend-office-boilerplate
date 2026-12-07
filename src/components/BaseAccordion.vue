@@ -197,7 +197,7 @@
 				<!-- Fallback to HTML content -->
 				<div
 					v-else-if="item.content"
-					v-html="item.content" />
+					v-html="DOMPurify.sanitize(item.content)" />
 			</slot>
 		</el-collapse-item>
 
@@ -221,6 +221,7 @@
 
 <script setup lang="ts" name="BaseAccordion">
 import { ref, watch, reactive } from 'vue'
+import DOMPurify from 'dompurify'
 
 export type FormDataValue = string | number | boolean | null | (string | number | boolean)[]
 

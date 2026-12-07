@@ -15,6 +15,15 @@ import dashboardPageCN from '@/views/Dashboard/lang/zh-cn.ts'
 import loginPageEN from '@/views/login/lang/en.ts'
 import loginPageCN from '@/views/login/lang/zh-cn.ts'
 
+import errorPageEN from '@/views/error/lang/en.ts'
+import errorPageCN from '@/views/error/lang/zh-cn.ts'
+
+import userPageEN from '@/views/User/lang/en.ts'
+import userPageCN from '@/views/User/lang/zh-cn.ts'
+
+import componentsPageEN from '@/views/Components/lang/en.ts'
+import componentsPageCN from '@/views/Components/lang/zh-cn.ts'
+
 const messages = {
 	en: {
 		...elementEnLocale,
@@ -22,6 +31,9 @@ const messages = {
 		...commonEN,
 		...dashboardPageEN,
 		...loginPageEN,
+		...errorPageEN,
+		...userPageEN,
+		...componentsPageEN,
 	},
 	zhCn: {
 		...elementZhLocale,
@@ -29,13 +41,16 @@ const messages = {
 		...commonCN,
 		...dashboardPageCN,
 		...loginPageCN,
+		...errorPageCN,
+		...userPageCN,
+		...componentsPageCN,
 	},
 }
 
 export default createI18n({
 	legacy: false, // set to `true` if you want to use Vue 2 i18n features
 	locale: localStorage.getItem('lang') ?? 'en',
-	fallbackLocal: 'en',
+	fallbackLocale: 'en',
 	globalInjection: true,
 	messages,
 })

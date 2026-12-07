@@ -6,3 +6,7 @@
 **/*.sh
 
 /public/*
+
+# AI agent rule files, not app code
+/.claude/**
+/.cursor/**

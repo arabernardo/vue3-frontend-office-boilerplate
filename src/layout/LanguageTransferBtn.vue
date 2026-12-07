@@ -3,11 +3,11 @@
 		class="lange-view"
 		@click="changeLange">
 		<img
-			src="@/assets/imges/lang/zh-cn.svg"
+			src="@/assets/images/lang/zh-cn.svg"
 			alt="DIGI PLUS"
 			v-show="locale == 'zhCn' ? true : false" />
 		<img
-			src="@/assets/imges/lang/en.svg"
+			src="@/assets/images/lang/en.svg"
 			alt="DIGI PLUS"
 			v-show="locale !== 'zhCn' ? true : false" />
 	</div>

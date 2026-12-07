@@ -2,7 +2,7 @@
 	<div class="main-menu">
 		<el-menu
 			class="el-menu-vertical"
-			:collapse="_useUserStore.getMenuCollapse"
+			:collapse="uiStore.getMenuCollapse"
 			:default-active="activeMenu">
 			<el-scrollbar
 				class="menu-scrollbar"
@@ -79,9 +79,9 @@
 		<!-- Mothership Image -->
 		<div
 			class="mothership-container"
-			v-if="!_useUserStore.getMenuCollapse">
+			v-if="!uiStore.getMenuCollapse">
 			<img
-				src="@/assets/imges/spaceship-static.svg"
+				src="@/assets/images/spaceship-static.svg"
 				alt="Mothership"
 				class="mothership-image" />
 		</div>
@@ -91,24 +91,25 @@
 <script lang="ts" setup>
 import { computed, onBeforeMount, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { useUserStore } from '@/stores/index'
+import { useTabsStore, useUiStore } from '@/stores'
 import { AppRouteRecordRaw } from '@/router/routes'
 import { useTabs } from '@/composables/useTabs'
 
 const { addTab } = useTabs()
-const _useUserStore = useUserStore()
+const tabsStore = useTabsStore()
+const uiStore = useUiStore()
 const router = useRouter()
 
 // Helper to get menu icon image path
 const getMenuIconUrl = (imageName: string) => {
-	return new URL(`../assets/imges/menu-icons/${imageName}`, import.meta.url).href
+	return new URL(`../assets/images/menu-icons/${imageName}`, import.meta.url).href
 }
 
 // Mothership animation state
 const mothershipAnimated = ref(false)
 
 const activeMenu = computed(() => {
-	return String(_useUserStore.getMenuIndex)
+	return String(uiStore.getMenuIndex)
 })
 
 const mainRoutes = router.getRoutes().find((item) => item.name === 'Main')
@@ -120,7 +121,7 @@ const filterRoutesByPermission = (routes: AppRouteRecordRaw[]): AppRouteRecordRa
 	// 	// Always include Dashboard/HomePage
 	// 	const isHomePage = route.name === 'Dashboard' || route.name === 'HomePage'
 	// 	// Check if the route name is in the permission list or is the home page
-	// 	if ((isHomePage || _useUserStore.menuPermissions.includes(route.name)) && !route.hidden) {
+	// 	if ((isHomePage || authStore.menuPermissions.includes(route.name)) && !route.hidden) {
 	// 		// If the route has children, recursively filter them
 	// 		if (route.children && route.children.length > 0) {
 	// 			route.children = filterRoutesByPermission(route.children)
@@ -149,11 +150,10 @@ const navigateTo = (route: AppRouteRecordRaw) => {
 	const index = route.meta.index ?? ''
 	const title = route.meta.title ?? ''
 	const path = route.path ?? ''
-	console.log('index', index)
-	_useUserStore.changeMenuIndex(index)
+	uiStore.changeMenuIndex(index)
 	void addTab(route.name, title, path, index)
-	_useUserStore.setLastVisitedPage({ name: route.name, path, index })
-	_useUserStore.setActiveTab(route.name)
+	tabsStore.setLastVisitedPage({ name: route.name, path, index })
+	tabsStore.setActiveTab(route.name)
 
 	// Trigger mothership animation
 	triggerMothershipAnimation()
@@ -168,7 +168,7 @@ const triggerMothershipAnimation = () => {
 	}, 10)
 }
 
-_useUserStore.changeMenuIndex(_useUserStore.getMenuIndex)
+uiStore.changeMenuIndex(uiStore.getMenuIndex)
 </script>
 
 <style scoped lang="scss">

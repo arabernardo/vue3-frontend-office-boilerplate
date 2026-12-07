@@ -1,89 +1,110 @@
 <template>
-	<div class="dashboard">
-		<!-- Sidebar Toggle Button at upper-left corner -->
+	<div class="dashboard-root">
+		<!-- Local-only design switcher. 中文：仅本地开发显示的首页设计切换器。 -->
+		<el-radio-group
+			v-if="isDev"
+			v-model="design"
+			class="design-switcher"
+			size="small"
+			:aria-label="$t('Dashboard.DesignSwitcher')">
+			<el-radio-button value="original">{{ $t('Dashboard.DesignOriginal') }}</el-radio-button>
+			<el-radio-button value="1">A</el-radio-button>
+			<el-radio-button value="2">B</el-radio-button>
+			<el-radio-button value="3">C</el-radio-button>
+		</el-radio-group>
+		<component
+			:is="designViews[design]"
+			v-if="design !== 'original'" />
 		<div
-			class="sidebar-toggle-corner"
-			@click="handleToggleClick">
-			<img
-				src="@/assets/imges/collapse.svg"
-				style="cursor: pointer"
-				:class="{ 'rotate-180': isCollapsed }" />
-		</div>
+			v-else
+			class="dashboard">
+			<!-- Sidebar Toggle Button at upper-left corner -->
+			<div
+				class="sidebar-toggle-corner"
+				@click="handleToggleClick">
+				<img
+					src="@/assets/images/collapse.svg"
+					style="cursor: pointer"
+					:class="{ 'rotate-180': isCollapsed }" />
+			</div>
 
-		<div class="card">
-			<h1>
-				<img
-					src="@/assets/imges/avatar.svg"
-					alt="avatar"
-					style="margin-right: 10px" />
-				{{ $t('Dashboard.AppTitle') }}
-			</h1>
-			<!-- TODO: Replace demo role, IP, and timestamp fallbacks with real values or localized empty states. 中文：将演示角色、IP 和时间回退值替换为真实数据或本地化空状态。 -->
-			<el-row
-				style="margin-bottom: 30px; width: 100%"
-				:gutter="20">
-				<el-col :span="12">
-					<span class="label">{{ $t('Dashboard.Welcome') }}:</span>
-				</el-col>
-				<el-col :span="12">
-					<span class="content">{{ shortenedUsername }}</span>
-				</el-col>
-			</el-row>
-			<el-row
-				style="margin-bottom: 30px; width: 100%"
-				:gutter="20">
-				<el-col :span="12">
-					<span class="label">{{ $t('Dashboard.Role') }}:</span>
-				</el-col>
-				<el-col :span="12">
-					<span class="content">{{ _useUserStore.getUserRole?.join(', ') || 'admin' }}</span>
-				</el-col>
-			</el-row>
-			<el-row
-				style="margin-bottom: 30px; width: 100%"
-				:gutter="20">
-				<el-col :span="12">
-					<span class="label">{{ $t('Dashboard.LoginIp') }}:</span>
-				</el-col>
-				<el-col :span="12">
-					<span class="content">{{ _useUserStore.getLastLoginIp || '127.0.0.1' }}</span>
-				</el-col>
-			</el-row>
-			<el-row
-				style="margin-bottom: 30px; width: 100%"
-				:gutter="20">
-				<el-col :span="12">
-					<span class="label">{{ $t('Dashboard.LoginFrequency') }}:</span>
-				</el-col>
-				<el-col :span="12">
-					<span class="content">{{ _useUserStore.getLoginFrequency || 0 }}</span>
-				</el-col>
-			</el-row>
-			<el-row
-				style="margin-bottom: 30px; width: 100%"
-				:gutter="20">
-				<el-col :span="12">
-					<span class="label">{{ $t('Dashboard.LastLoginTime') }}:</span>
-				</el-col>
-				<el-col :span="12">
-					<span class="content">{{ _useUserStore.getLastLoginTime || '2024-01-01 12:00:00' }}</span>
-				</el-col>
-			</el-row>
-			<div class="satelite-container">
-				<img
-					src="@/assets/imges/satelite.svg"
-					alt="satelite" />
+			<div class="card">
+				<h1>
+					<img
+						src="@/assets/images/avatar.svg"
+						alt="avatar"
+						style="margin-right: 10px" />
+					{{ $t('Dashboard.AppTitle') }}
+				</h1>
+				<!-- TODO: Replace demo role, IP, and timestamp fallbacks with real values or localized empty states. 中文：将演示角色、IP 和时间回退值替换为真实数据或本地化空状态。 -->
+				<el-row
+					style="margin-bottom: 30px; width: 100%"
+					:gutter="20">
+					<el-col :span="12">
+						<span class="label">{{ $t('Dashboard.Welcome') }}:</span>
+					</el-col>
+					<el-col :span="12">
+						<span class="content">{{ shortenedUsername }}</span>
+					</el-col>
+				</el-row>
+				<el-row
+					style="margin-bottom: 30px; width: 100%"
+					:gutter="20">
+					<el-col :span="12">
+						<span class="label">{{ $t('Dashboard.Role') }}:</span>
+					</el-col>
+					<el-col :span="12">
+						<span class="content">{{ authStore.getUserRole?.join(', ') || 'admin' }}</span>
+					</el-col>
+				</el-row>
+				<el-row
+					style="margin-bottom: 30px; width: 100%"
+					:gutter="20">
+					<el-col :span="12">
+						<span class="label">{{ $t('Dashboard.LoginIp') }}:</span>
+					</el-col>
+					<el-col :span="12">
+						<span class="content">{{ authStore.getLastLoginIp || '127.0.0.1' }}</span>
+					</el-col>
+				</el-row>
+				<el-row
+					style="margin-bottom: 30px; width: 100%"
+					:gutter="20">
+					<el-col :span="12">
+						<span class="label">{{ $t('Dashboard.LoginFrequency') }}:</span>
+					</el-col>
+					<el-col :span="12">
+						<span class="content">{{ authStore.getLoginFrequency || 0 }}</span>
+					</el-col>
+				</el-row>
+				<el-row
+					style="margin-bottom: 30px; width: 100%"
+					:gutter="20">
+					<el-col :span="12">
+						<span class="label">{{ $t('Dashboard.LastLoginTime') }}:</span>
+					</el-col>
+					<el-col :span="12">
+						<span class="content">
+							{{ authStore.getLastLoginTime || '2024-01-01 12:00:00' }}
+						</span>
+					</el-col>
+				</el-row>
+				<div class="satelite-container">
+					<img
+						src="@/assets/images/satelite.svg"
+						alt="satelite" />
+				</div>
 			</div>
 		</div>
 	</div>
 </template>
 
 <script lang="ts" setup name="Dashboard">
-import { useUserStore } from '@/stores/index'
-import { computed } from 'vue'
+import { useAuthStore } from '@/stores'
+import { computed, defineAsyncComponent, ref, watch, type Component } from 'vue'
 import { useSidebarToggle } from '@/composables/useSidebarToggle'
 
-const _useUserStore = useUserStore()
+const authStore = useAuthStore()
 
 // Use the sidebar toggle composable
 const { toggleSidebar, isCollapsed } = useSidebarToggle()
@@ -93,13 +114,45 @@ const handleToggleClick = () => {
 	void toggleSidebar()
 }
 
+// Dev-only design preview, persisted locally. 中文：仅开发环境的设计预览，保存在本地。
+type DesignKey = 'original' | '1' | '2' | '3'
+const DESIGN_STORAGE_KEY = 'dashboard-design'
+const isDev = import.meta.env.DEV
+const designViews: Record<Exclude<DesignKey, 'original'>, Component> = {
+	'1': defineAsyncComponent(() => import('@/views/Dashboard/dashboardView1.vue')),
+	'2': defineAsyncComponent(() => import('@/views/Dashboard/dashboardView2.vue')),
+	'3': defineAsyncComponent(() => import('@/views/Dashboard/dashboardView3.vue')),
+}
+const storedDesign = isDev ? localStorage.getItem(DESIGN_STORAGE_KEY) : null
+const design = ref<DesignKey>(
+	storedDesign === '1' || storedDesign === '2' || storedDesign === '3' ? storedDesign : 'original'
+)
+watch(design, (value) => localStorage.setItem(DESIGN_STORAGE_KEY, value))
+
 const shortenedUsername = computed(() => {
-	return _useUserStore.userInfo.userName.split('@')[0]
+	return authStore.userInfo.userName.split('@')[0]
 })
 </script>
 
 <style scoped lang="scss">
 @use '@/assets/styles/reset.scss' as *;
+
+.dashboard-root {
+	position: relative;
+	width: 100%;
+	height: 100%;
+}
+
+.design-switcher {
+	position: absolute;
+	top: 16px;
+	right: 20px;
+	z-index: 2000;
+	// Purple accent from element-dark.scss. 中文：使用 element-dark.scss 中的紫色主题色。
+	--el-radio-button-checked-bg-color: #665fd1;
+	--el-radio-button-checked-border-color: #665fd1;
+	--el-color-primary: #665fd1;
+}
 
 .rotate-180 {
 	transform: rotate(180deg);

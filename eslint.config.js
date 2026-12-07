@@ -21,7 +21,7 @@ export default defineConfig(
 		extends: [tseslint.configs.recommendedTypeChecked],
 		languageOptions: {
 			parserOptions: {
-				project: './tsconfig.eslint.json',
+				projectService: true,
 				tsconfigRootDir: import.meta.dirname,
 			},
 		},
@@ -33,7 +33,7 @@ export default defineConfig(
 			parser: vueParser,
 			parserOptions: {
 				parser: tseslint.parser,
-				project: './tsconfig.eslint.json',
+				projectService: true,
 				tsconfigRootDir: import.meta.dirname,
 				extraFileExtensions: ['.vue'],
 			},
@@ -43,6 +43,7 @@ export default defineConfig(
 	{
 		files: ['src/**/*.{ts,vue}'],
 		rules: {
+			'no-console': ['error', { allow: ['warn', 'error'] }],
 			'comma-dangle': 'off',
 			'@typescript-eslint/comma-dangle': 'off',
 			'prettier/prettier': ['error', { endOfLine: 'auto' }],

@@ -11,7 +11,7 @@
 			<div class="frame-2"></div>
 
 			<!-- Welcome Text -->
-			<div class="welcome-text">Mothership Layout</div>
+			<div class="welcome-text">{{ t('Login.AppTitle') }}</div>
 
 			<!-- Spaceship Image -->
 			<div class="spaceship-image"></div>
@@ -23,12 +23,12 @@
 		<div class="login-right">
 			<div class="digiplus-logo-top">
 				<img
-					src="@/assets/imges/login/Digiplus.png"
+					src="@/assets/images/login/Digiplus.png"
 					alt="digiplus"
 					class="digiplus-logo" />
 			</div>
 			<div class="form-container">
-				<div class="greeting">Hi There !</div>
+				<div class="greeting">{{ t('Login.Greeting') }}</div>
 
 				<el-form
 					ref="ruleFormRef"
@@ -39,7 +39,7 @@
 					class="login-form">
 					<!-- TODO: Replace demo credentials and browser-generated token with server authentication before production. 中文：上线前将演示凭据和浏览器生成的令牌替换为服务端认证。 -->
 					<el-form-item
-						:label="$t('Username')"
+						:label="t('Login.Username')"
 						prop="username">
 						<el-input
 							v-model.trim="ruleForm.username"
@@ -50,7 +50,7 @@
 					</el-form-item>
 
 					<el-form-item
-						:label="$t('Password')"
+						:label="t('Login.Password')"
 						prop="password">
 						<el-input
 							v-model.trim="ruleForm.password"
@@ -60,46 +60,74 @@
 							clearable />
 					</el-form-item>
 
-					<!-- TODO: Implement a password reset flow instead of this placeholder link. 中文：实现密码重置流程，替换当前占位链接。 -->
+					<!-- Users cannot set their own password; they ask an admin for a new one. 中文：用户不能自行修改密码，只能向管理员申请新密码。 -->
 					<div class="reset-password">
-						<a
-							href="#"
-							class="reset-link">
-							{{ $t('Reset Password') }}
-						</a>
+						<el-button
+							link
+							class="reset-link"
+							@click="openResetDialog">
+							{{ t('Login.RequestNewPassword') }}
+						</el-button>
 					</div>
 
 					<el-form-item class="button-container">
-						<button
-							type="button"
-							class="join-button-image"
-							:disabled="!ruleForm.username || !ruleForm.password || isSubmitting"
-							:aria-busy="isSubmitting"
-							@click="submitForm(ruleFormRef)">
-							<img
-								src="@/assets/imges/login/join-button.png"
-								alt="Join" />
-							<span
-								v-if="isSubmitting"
-								class="loading-indicator"
-								aria-hidden="true">
-								<span class="loading-spinner"></span>
-							</span>
-						</button>
+						<el-button
+							class="login-button"
+							native-type="submit"
+							:loading="isSubmitting"
+							:disabled="!ruleForm.username || !ruleForm.password"
+							@click.prevent="submitForm(ruleFormRef)">
+							{{ isSubmitting ? t('Login.LoggingIn') : t('Login.Login') }}
+						</el-button>
 					</el-form-item>
 				</el-form>
 			</div>
 		</div>
+
+		<el-dialog
+			v-model="resetDialogVisible"
+			:title="t('Login.RequestNewPassword')"
+			width="420px"
+			append-to-body>
+			<p class="reset-hint">{{ t('Login.RequestNewPasswordHint') }}</p>
+			<el-form
+				ref="resetFormRef"
+				:model="resetForm"
+				:rules="resetRules"
+				label-position="top"
+				@submit.prevent="submitResetRequest">
+				<el-form-item
+					:label="t('Login.Username')"
+					prop="username">
+					<el-input
+						v-model.trim="resetForm.username"
+						maxlength="40"
+						clearable />
+				</el-form-item>
+			</el-form>
+			<template #footer>
+				<el-button @click="resetDialogVisible = false">{{ t('common.Cancel') }}</el-button>
+				<el-button
+					type="primary"
+					:loading="isRequestingReset"
+					@click="submitResetRequest">
+					{{ t('Login.SendRequest') }}
+				</el-button>
+			</template>
+		</el-dialog>
 	</div>
 </template>
 
 <script lang="ts" setup>
 import { ref, reactive } from 'vue'
-import { useUserStore } from '@/stores/index'
+import { useAuthStore, useUiStore } from '@/stores'
 import { useRouter } from 'vue-router'
-import { FormInstance, FormRules } from 'element-plus'
+import { ElMessage, FormInstance, FormRules } from 'element-plus'
+import { gliLogin, requestPasswordReset } from '@/views/login/api'
+import { API_SUCCESS_CODE } from '@/plugins/request'
 import { useI18n } from 'vue-i18n'
-const _useUserStore = useUserStore()
+const authStore = useAuthStore()
+const uiStore = useUiStore()
 const router = useRouter()
 
 // TODO: Declare @vueuse/core as a direct dependency for this import. 中文：将 @vueuse/core 声明为直接依赖。
@@ -114,7 +142,7 @@ const isDark = useDark({
 const { t } = useI18n()
 
 const toggleDark = useToggle(isDark)
-toggleDark(_useUserStore.getDarkSwitch)
+toggleDark(uiStore.getDarkSwitch)
 
 const ruleFormRef = ref<FormInstance>()
 const isSubmitting = ref(false)
@@ -128,7 +156,7 @@ type RuleValidatorCallback = (error?: string | Error) => void
 
 const validateUser = (_rule: unknown, value: string, callback: RuleValidatorCallback) => {
 	if (value === '') {
-		callback(new Error(t('GliLogin.Please input your username')))
+		callback(new Error(t('Login.Please input your username')))
 	} else {
 		callback()
 	}
@@ -136,7 +164,7 @@ const validateUser = (_rule: unknown, value: string, callback: RuleValidatorCall
 
 const validatePass = (_rule: unknown, value: string, callback: RuleValidatorCallback) => {
 	if (value === '') {
-		callback(new Error(t('GliLogin.Please input your password')))
+		callback(new Error(t('Login.Please input your password')))
 	} else {
 		callback()
 	}
@@ -153,40 +181,60 @@ const submitForm = (formEl: FormInstance | undefined) => {
 		if (!valid) return
 
 		isSubmitting.value = true
-		sessionStorage.setItem('gliLogin', 'true')
 
 		ruleForm.username = ruleForm.username.trim()
 		ruleForm.password = ruleForm.password.trim()
 
-		window.setTimeout(() => {
-			const objs = {
-				username: ruleForm.username,
-				token: '1234567',
-			}
-			sessionStorage.setItem('gliLogin', 'true')
-			sessionStorage.setItem('OMS_TOKEN', objs.token)
-			sessionStorage.setItem(
-				'OMS_AUTHRIZATION',
-				JSON.stringify({
-					username: objs.username,
-				})
-			)
-
-			_useUserStore.updateUserInfo({
-				userName: ruleForm.username,
-				token: objs.token,
-			})
-
-			void router
-				.push({ name: 'Dashboard' })
-				.catch((error: unknown) => {
-					console.error('Login navigation failed.', error)
-				})
-				.finally(() => {
-					isSubmitting.value = false
-				})
-		}, 2000)
+		void login().finally(() => {
+			isSubmitting.value = false
+		})
 	})
+}
+
+const login = async (): Promise<void> => {
+	try {
+		const res = await gliLogin({ username: ruleForm.username, password: ruleForm.password })
+		const result = res.data
+		if (res.errorCode !== API_SUCCESS_CODE || !result?.token) {
+			ElMessage.error(t('Login.Login failed~'))
+			return
+		}
+
+		authStore.login(result)
+
+		await router.push({ name: 'Dashboard' })
+	} catch {
+		ElMessage.error(t('Login.Login failed~'))
+	}
+}
+
+const resetDialogVisible = ref(false)
+const isRequestingReset = ref(false)
+const resetFormRef = ref<FormInstance>()
+const resetForm = reactive({ username: '' })
+const resetRules = reactive<FormRules<typeof resetForm>>({
+	username: [{ validator: validateUser, trigger: 'blur' }],
+})
+
+const openResetDialog = (): void => {
+	resetForm.username = ruleForm.username
+	resetDialogVisible.value = true
+}
+
+const submitResetRequest = async (): Promise<void> => {
+	if (isRequestingReset.value || !(await resetFormRef.value?.validate().catch(() => false))) return
+	isRequestingReset.value = true
+	try {
+		await requestPasswordReset({ username: resetForm.username })
+		// Same message whether or not the account exists, so usernames can't be probed.
+		// 中文：无论账号是否存在都显示同一提示，防止探测用户名。
+		ElMessage.success(t('Login.RequestNewPasswordSent'))
+		resetDialogVisible.value = false
+	} catch {
+		ElMessage.error(t('Login.RequestNewPasswordFailed'))
+	} finally {
+		isRequestingReset.value = false
+	}
 }
 </script>
 
@@ -213,7 +261,7 @@ const submitForm = (formEl: FormInstance | undefined) => {
 			height: 100%;
 			left: 0;
 			top: 0;
-			background: url('@/assets/imges/login/ChatGPT Image 2025年7月16日 13_01_26 1.png');
+			background: url('@/assets/images/login/bg-space-1.png');
 			background-size: cover;
 			background-position: center;
 		}
@@ -224,7 +272,7 @@ const submitForm = (formEl: FormInstance | undefined) => {
 			height: 100%;
 			left: 0;
 			top: 0;
-			background: url('@/assets/imges/login/ChatGPT Image 2025年7月16日 11_49_58 1.png');
+			background: url('@/assets/images/login/bg-space-2.png');
 			background-size: cover;
 			background-position: center;
 		}
@@ -236,7 +284,6 @@ const submitForm = (formEl: FormInstance | undefined) => {
 			height: 100%;
 			left: 0;
 			top: 0;
-			// background: url('@/assets/imges/login/demo-1-bg');
 			background-size: cover;
 			background-position: center;
 		}
@@ -249,7 +296,7 @@ const submitForm = (formEl: FormInstance | undefined) => {
 			left: 0;
 			top: -5%;
 			opacity: 0.56;
-			background: url('@/assets/imges/login/Frame.png');
+			background: url('@/assets/images/login/Frame.png');
 			background-size: cover;
 			background-position: center;
 		}
@@ -261,7 +308,7 @@ const submitForm = (formEl: FormInstance | undefined) => {
 			left: 0;
 			top: 12%;
 			opacity: 0.28;
-			background: url('@/assets/imges/login/Frame-1.png');
+			background: url('@/assets/images/login/Frame-1.png');
 			background-size: cover;
 			background-position: center;
 		}
@@ -291,7 +338,7 @@ const submitForm = (formEl: FormInstance | undefined) => {
 			height: 45%;
 			left: 35%;
 			top: 40%;
-			background: url('@/assets/imges/login/5e24b205-81c0-47f3-b6fe-ce10e4de3f98 1.png');
+			background: url('@/assets/images/login/spaceship.png');
 			background-size: contain;
 			background-repeat: no-repeat;
 			background-position: center;
@@ -305,7 +352,7 @@ const submitForm = (formEl: FormInstance | undefined) => {
 			height: 60%;
 			left: 20%;
 			top: 60%;
-			background: url('@/assets/imges/login/花瓣素材_宇宙系列写实蓝光地球_193727095 3.png');
+			background: url('@/assets/images/login/earth.png');
 			background-size: contain;
 			background-repeat: no-repeat;
 			background-position: center;
@@ -385,6 +432,8 @@ const submitForm = (formEl: FormInstance | undefined) => {
 				}
 
 				.reset-password {
+					display: flex;
+					justify-content: flex-end;
 					text-align: right;
 					margin-bottom: 30px;
 
@@ -403,62 +452,44 @@ const submitForm = (formEl: FormInstance | undefined) => {
 				.button-container {
 					margin-top: 0;
 
-					.join-button-image {
-						position: relative;
-						display: block;
+					// Pill button matching the old "Join" artwork. 中文：与原 "Join" 图片一致的胶囊按钮。
+					.login-button {
 						width: 250px;
-						height: 74px;
-						padding: 0;
-						border: 0;
-						background: transparent;
+						height: 64px;
+						font-size: 22px;
+						font-weight: 600;
+						letter-spacing: 0.5px;
+						color: #ffffff;
+						background: linear-gradient(90deg, #7aaefc 0%, #3f6fd8 55%, #1e47a6 100%);
+						border: none;
 						border-radius: 99px;
-						cursor: pointer;
-						transition: all 0.3s ease;
-						font: inherit;
+						box-shadow: 0 8px 18px rgba(63, 111, 216, 0.3);
+						transition:
+							transform 0.2s ease,
+							filter 0.2s ease,
+							box-shadow 0.2s ease;
 
-						img {
-							width: 100%;
-							height: 100%;
-							display: block;
-							border-radius: 99px;
-						}
-
-						&:hover:not(:disabled) {
-							transform: translateY(-2px);
-							filter: brightness(1.1);
-						}
-
-						&:disabled {
-							opacity: 0.5;
-							cursor: wait;
-
-							&:hover {
-								transform: none;
-								filter: none;
-							}
-						}
-
-						.loading-indicator {
-							position: absolute;
-							inset: 0;
-							display: flex;
-							align-items: center;
-							justify-content: center;
-							gap: 10px;
-							border-radius: inherit;
-							background: rgba(17, 24, 39, 0.72);
+						&:hover:not(.is-disabled),
+						&:focus-visible {
 							color: #ffffff;
-							font-size: 16px;
-							font-weight: 600;
+							transform: translateY(-2px);
+							filter: brightness(1.08);
+							box-shadow: 0 12px 24px rgba(63, 111, 216, 0.38);
 						}
 
-						.loading-spinner {
-							width: 18px;
-							height: 18px;
-							border: 2px solid rgba(255, 255, 255, 0.4);
-							border-top-color: #ffffff;
-							border-radius: 50%;
-							animation: login-spinner-rotation 0.8s linear infinite;
+						&:focus-visible {
+							outline: 3px solid rgba(63, 111, 216, 0.45);
+							outline-offset: 3px;
+						}
+
+						&.is-disabled {
+							color: #ffffff;
+							background: linear-gradient(90deg, #7aaefc 0%, #3f6fd8 55%, #1e47a6 100%);
+							opacity: 0.55;
+						}
+
+						&.is-loading {
+							opacity: 0.85;
 						}
 					}
 				}
@@ -467,9 +498,9 @@ const submitForm = (formEl: FormInstance | undefined) => {
 	}
 }
 
-@keyframes login-spinner-rotation {
-	to {
-		transform: rotate(360deg);
-	}
+.reset-hint {
+	margin: 0 0 16px;
+	color: var(--el-text-color-secondary);
+	font-size: 13px;
 }
 </style>

@@ -19,13 +19,13 @@
 </template>
 <script setup lang="ts" name="Pending">
 import { computed } from 'vue'
-import { useUserStore } from '@/stores'
+import { useUiStore } from '@/stores'
 
-const _useUserStore = useUserStore()
+const uiStore = useUiStore()
 
-const needAssign = computed(() => _useUserStore.pendingSummary.needAssign || 0)
-const issued = computed(() => _useUserStore.pendingSummary.issued || 0)
-const assigned = computed(() => _useUserStore.pendingSummary.assigned || 0)
+const needAssign = computed(() => uiStore.pendingSummary.needAssign || 0)
+const issued = computed(() => uiStore.pendingSummary.issued || 0)
+const assigned = computed(() => uiStore.pendingSummary.assigned || 0)
 </script>
 <style scoped lang="scss">
 .item {

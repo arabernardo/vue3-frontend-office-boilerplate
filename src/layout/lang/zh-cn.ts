@@ -1,6 +1,7 @@
 export default {
 	Layout: {
 		Signout: '退出登录',
+		SessionExpired: '您的登录状态已失效，请重新登录。',
 		Dashboard: '仪表板',
 		'Home Page': '首页',
 		Notice: '提示',
@@ -129,5 +130,6 @@ export default {
 		'Error Code Management': '错误代码管理',
 		System: '系统',
 		'User Management': '用户管理',
+		'Component Showcase': '组件示例',
 	},
 }

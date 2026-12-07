@@ -1,15 +1,15 @@
 import { ref, computed } from 'vue'
-import { useUserStore } from '@/stores/index'
+import { useUiStore } from '@/stores'
 
 /**
  * Composable for sidebar toggle functionality
  * Provides reactive state and methods for managing sidebar collapse/expand
  */
 export const useSidebarToggle = () => {
-	const userStore = useUserStore()
+	const uiStore = useUiStore()
 
 	// Reactive state
-	const isCollapsed = computed(() => userStore.getMenuCollapse)
+	const isCollapsed = computed(() => uiStore.getMenuCollapse)
 	const isAnimating = ref(false)
 
 	// Toggle function with animation state
@@ -18,7 +18,7 @@ export const useSidebarToggle = () => {
 
 		isAnimating.value = true
 		try {
-			userStore.changeCollapse(!isCollapsed.value)
+			uiStore.changeCollapse(!isCollapsed.value)
 
 			// Add a small delay to prevent rapid clicking
 			await new Promise((resolve) => setTimeout(resolve, 300))
@@ -30,14 +30,14 @@ export const useSidebarToggle = () => {
 	// Force collapse sidebar
 	const collapseSidebar = () => {
 		if (!isCollapsed.value) {
-			userStore.changeCollapse(true)
+			uiStore.changeCollapse(true)
 		}
 	}
 
 	// Force expand sidebar
 	const expandSidebar = () => {
 		if (isCollapsed.value) {
-			userStore.changeCollapse(false)
+			uiStore.changeCollapse(false)
 		}
 	}
 

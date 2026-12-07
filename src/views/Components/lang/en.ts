@@ -1,0 +1,50 @@
+export default {
+	Components: {
+		TableSection: 'BaseDataTable',
+		TableHint:
+			'Paged table with server-side sorting, toolbar slot, skeleton first load and empty state',
+		SearchPlaceholder: 'Search by project or owner',
+		Progress: 'Progress',
+		LoadFailed: 'Failed to load data',
+		Title: 'Component Showcase',
+		Subtitle:
+			'Live examples of the shared BaseFormDialog, BaseAccordion and BaseDataTable components',
+		DialogSection: 'BaseFormDialog',
+		DialogHint: 'Form dialog with validation, create and modify modes, and loading state',
+		AccordionSection: 'BaseAccordion',
+		AccordionHint:
+			'Collapsible panels with sanitized HTML, built-in form fields, checkboxes, and buttons',
+		OpenCreate: 'Open create dialog',
+		OpenModify: 'Open modify dialog',
+		LastSubmitted: 'Last submitted',
+		LastAction: 'Last action',
+		CheckedPanels: 'Checked panels',
+		None: 'None',
+		ProjectName: 'Project name',
+		ProjectNameRequired: 'Please enter a project name',
+		Owner: 'Owner',
+		OwnerRequired: 'Please enter an owner',
+		Priority: 'Priority',
+		PriorityHigh: 'High',
+		PriorityMedium: 'Medium',
+		PriorityLow: 'Low',
+		Notes: 'Notes',
+		StaticTitle: 'Static panel',
+		StaticBody: 'Pinned content rendered through the static slot.',
+		ButtonClicked: 'Button clicked: {target}',
+		Submitted: 'Form submitted',
+		table: {
+			Overview: 'Overview',
+			OverviewContent:
+				'<p>This panel renders <strong>sanitized HTML</strong>. Script tags and event handlers are stripped.</p>',
+			Settings: 'Settings',
+			Name: 'Name',
+			Type: 'Type',
+			Enabled: 'Enabled',
+			Actions: 'Actions',
+			ActionsContent:
+				'<p>Panels can show an action button that emits <code>button-click</code>.</p>',
+			Run: 'Run',
+		},
+	},
+}

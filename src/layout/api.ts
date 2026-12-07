@@ -1,7 +1,13 @@
 import service from '@/plugins/request'
-import type { ApiResponseBody } from '~/api'
+import { isMockEnabled } from '@/plugins/mock-data'
+import type { ApiResponse } from '~/api'
 
-export const gliLogout = (data: object): Promise<ApiResponseBody> => {
+export const gliLogout = async (data: object): Promise<ApiResponse> => {
+	if (isMockEnabled) {
+		const { mockGliLogout } = await import('@/layout/mockApi')
+		return mockGliLogout()
+	}
+
 	return service({
 		url: `/test/logout`,
 		method: 'POST',
@@ -13,7 +19,12 @@ export const gliLogout = (data: object): Promise<ApiResponseBody> => {
 	})
 }
 
-export const getMenu = (data: object) => {
+export const getMenu = async (data: object): Promise<ApiResponse> => {
+	if (isMockEnabled) {
+		const { mockGetMenu } = await import('@/layout/mockApi')
+		return mockGetMenu()
+	}
+
 	return service({
 		url: `/menu/queryInfoBySystemId`,
 		params: data,

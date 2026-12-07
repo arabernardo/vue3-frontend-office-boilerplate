@@ -1,39 +1,56 @@
-import { DirectiveBinding } from 'vue'
-import { useUserStore } from '@/stores'
+import { DirectiveBinding, watch, type WatchStopHandle } from 'vue'
+import { useAuthStore } from '@/stores'
+
+type PermissionValue = string | string[] | undefined
+
+type HasElement = HTMLElement & {
+	__vHasValue?: PermissionValue
+	__vHasHidden?: boolean
+	__vHasOriginalDisplay?: string
+	__vHasStop?: WatchStopHandle
+}
+
+const check = (permissions: PermissionValue): boolean => {
+	if (!permissions || permissions.length === 0) {
+		return true
+	}
+
+	const userPermissions: string[] = useAuthStore().permissions
+	const requiredPermissions = Array.isArray(permissions) ? permissions : [permissions]
+	return requiredPermissions.some((permission) => userPermissions.includes(permission))
+}
+
+const apply = (el: HasElement): void => {
+	const allowed = check(el.__vHasValue)
+	if (!allowed && !el.__vHasHidden) {
+		el.__vHasOriginalDisplay = el.style.display
+		el.style.display = 'none'
+		el.__vHasHidden = true
+	} else if (allowed && el.__vHasHidden) {
+		el.style.display = el.__vHasOriginalDisplay ?? ''
+		el.__vHasHidden = false
+	}
+}
 
 const hasPermission = {
-	mounted(el: HTMLElement & { __vueOriginalDisplay: string }, binding: DirectiveBinding) {
-		if (!binding.value) {
-			return true
-		}
-		const commonStore = useUserStore()
-		const userPermissions: string[] = commonStore.permissions
-		const requiredPermissions: string[] = Array.isArray(binding.value)
-			? (binding.value as string[])
-			: [binding.value as string]
-		const hasPermission = requiredPermissions.some((permission) =>
-			userPermissions.includes(permission)
+	mounted(el: HasElement, binding: DirectiveBinding<PermissionValue>) {
+		el.__vHasValue = binding.value
+		apply(el)
+		// Re-check when permissions load or change after mount. 中文：权限在挂载后加载或变化时重新校验。
+		el.__vHasStop = watch(
+			() => useAuthStore().permissions,
+			() => apply(el)
 		)
-
-		if (!hasPermission) {
-			el.__vueOriginalDisplay = el.style.display // save the original display for future use
-			// el.parentNode?.removeChild(el) // Remove the element from the DOM if no permissions match
-			el.style.display = 'none'
-		}
 	},
-	get(permissions: string[] | string) {
-		if (!permissions) {
-			return true
-		}
-
-		const commonStore = useUserStore()
-		const userPermissions: string[] = commonStore.permissions
-		const requiredPermissions = Array.isArray(permissions) ? permissions : [permissions]
-		const hasPermission = requiredPermissions.some((permission: string) =>
-			userPermissions.includes(permission)
-		)
-
-		return hasPermission
+	updated(el: HasElement, binding: DirectiveBinding<PermissionValue>) {
+		el.__vHasValue = binding.value
+		apply(el)
+	},
+	unmounted(el: HasElement) {
+		el.__vHasStop?.()
+	},
+	get(permissions: string[] | string): boolean {
+		return check(permissions)
 	},
 }
 

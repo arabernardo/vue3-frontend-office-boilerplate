@@ -1,8 +1,15 @@
 import JSEncrypt from 'jsencrypt'
 
-const pub_key =
-	'MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCqholsol7qL4UKAff0GtT5JqpVzsld3t8Gpe/dcvKgu01EQbWy8gDKoA2zvLU3OkbcFW6IaDZsTi8JpFNQmy5xONomYgltmgk9I5O3jqgJVhWheDsUtEcCGQWUoaY2/rBBwiyoBCkJgGKQub+Ksj2lua9Opl+stpHN9OzQD3inQQIDAQAB'
-const encryptor = new JSEncrypt()
-encryptor.setPublicKey(pub_key)
+/**
+ * Encrypt a value with the per-environment RSA public key (`VITE_RSA_PUBLIC_KEY`). Throws if the key is missing so nothing is ever sent unencrypted by mistake. 中文：使用各环境的 RSA 公钥（VITE_RSA_PUBLIC_KEY）加密；缺少公钥时抛错，避免误发未加密数据。
+ */
+export const encryptValue = (value: string): string => {
+	const publicKey = import.meta.env.VITE_RSA_PUBLIC_KEY
+	if (!publicKey) throw new Error('VITE_RSA_PUBLIC_KEY is not set')
 
-export default encryptor
+	const encryptor = new JSEncrypt()
+	encryptor.setPublicKey(publicKey)
+	const encrypted = encryptor.encrypt(value)
+	if (!encrypted) throw new Error('RSA encryption failed')
+	return encrypted
+}

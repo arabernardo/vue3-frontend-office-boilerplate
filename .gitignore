@@ -33,3 +33,5 @@ types/components.d.ts
 
 .vite/*
 eslintrc/.eslintrc-auto-import.json
+# TypeScript incremental build info
+*.tsbuildinfo

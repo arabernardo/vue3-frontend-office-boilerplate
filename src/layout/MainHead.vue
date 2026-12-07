@@ -2,7 +2,7 @@
 	<div class="main-head">
 		<IconEpFold
 			style="cursor: pointer"
-			@click="useUserStore().changeCollapse(useUserStore().getMenuCollapse ? false : true)" />
+			@click="useUiStore().changeCollapse(useUiStore().getMenuCollapse ? false : true)" />
 
 		<div class="main-head-settings">
 			<LanguageTransferBtn style="margin-right: 20px" />
@@ -13,12 +13,12 @@
 				class="avatar"
 				v-if="gliLogin">
 				<img
-					src="@/assets/imges/userAvatar/default-avatar.gif"
+					src="@/assets/images/userAvatar/default-avatar.gif"
 					alt="" />
 
 				<el-dropdown trigger="click">
 					<span>
-						{{ useUserStore().getUserInfo.userName }}
+						{{ useAuthStore().getUserInfo.userName }}
 						<IconEpCaretBottom />
 					</span>
 
@@ -36,9 +36,10 @@
 </template>
 
 <script lang="ts" setup>
-import { useUserStore } from '@/stores/index'
+import { useAuthStore, useUiStore } from '@/stores'
 import { gliLogout } from './api'
 import { ElMessage } from 'element-plus'
+import { API_SUCCESS_CODE } from '@/plugins/request'
 import { ref } from 'vue'
 import LanguageTransferBtn from './LanguageTransferBtn.vue'
 import StyleTransferBtn from './StyleTransferBtn.vue'
@@ -50,18 +51,22 @@ gliLogin.value = sessionStorage.getItem('gliLogin') ?? ''
 const { t } = useI18n()
 
 const Logout = () => {
-	void gliLogout({}).then((res) => {
-		const { errorCode } = res
-		if (errorCode == 1) {
-			const lang = localStorage.getItem('lang')
-			localStorage.clear()
-			sessionStorage.clear()
-			localStorage.setItem('lang', lang as string)
-			location.reload()
-		} else {
+	void gliLogout({})
+		.then((res) => {
+			const { errorCode } = res
+			if (errorCode === API_SUCCESS_CODE) {
+				const lang = localStorage.getItem('lang')
+				localStorage.clear()
+				sessionStorage.clear()
+				localStorage.setItem('lang', lang as string)
+				location.reload()
+			} else {
+				ElMessage.error(t('Login failed~'))
+			}
+		})
+		.catch(() => {
 			ElMessage.error(t('Login failed~'))
-		}
-	})
+		})
 }
 </script>
 

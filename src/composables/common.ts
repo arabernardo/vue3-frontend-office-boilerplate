@@ -1,5 +1,5 @@
 import { ElMessage, type UploadFile } from 'element-plus'
-import { useUserStore } from '@/stores'
+import { useAuthStore } from '@/stores'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -208,8 +208,8 @@ interface DataPermissionMap {
 }
 
 export const hasAccountPermission = computed((): boolean => {
-	const userStore = useUserStore()
-	const permission = userStore.getDataPermission as DataPermissionMap
+	const authStore = useAuthStore()
+	const permission = authStore.getDataPermission as DataPermissionMap
 
 	return permission.Account?.[0]?.hasPermission ?? false
 })
@@ -276,13 +276,12 @@ export const lineBreakFormatter = (text: string | undefined) => {
 }
 
 export const hasButtonPermission = (permissionName: string): boolean => {
-	const userStore = useUserStore()
-	const permissions = userStore.permissions
+	const authStore = useAuthStore()
+	const permissions = authStore.permissions
 	return permissions.includes(permissionName) || false
 }
 
 export const downloadFile = (link: string) => {
-	console.log('downloading...')
 	const anchor = document.createElement('a')
 	anchor.href = link
 	anchor.download = 'download.xlsx'

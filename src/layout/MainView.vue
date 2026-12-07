@@ -5,7 +5,7 @@
 			class="menu-toggle-container"
 			@click="handleToggleClick">
 			<img
-				src="@/assets/imges/collapse.svg"
+				src="@/assets/images/collapse.svg"
 				:class="{ 'rotate-180': isCollapsed }"
 				style="cursor: pointer" />
 		</div>

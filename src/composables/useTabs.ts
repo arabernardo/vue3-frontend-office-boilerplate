@@ -3,12 +3,17 @@ import { useRouter } from 'vue-router'
 import { ElMessageBox, ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { QuestionFilled } from '@element-plus/icons-vue'
-import { useUserStore } from '@/stores'
-import { Tags } from '@/stores/useUserStore'
+import { useTabsStore, useUiStore } from '@/stores'
+import { Tags } from '@/stores/useTabsStore'
 
-/** Strip trailing slashes and query string for tab path comparison. 中文：去掉尾部斜杠与查询串以便比较标签路径。 */
+/**
+ * Strip trailing slashes and query string for tab path comparison. Root `/` stays `/` (an empty
+ * path hides the tab in TagsView). 中文：去掉尾部斜杠与查询串以便比较；根路径保留为 `/`（空路径会导致标签被隐藏）。
+ */
 export function normalizeTabBasePath(path: string): string {
-	return path?.split('?')[0]?.replace(/\/+$/, '') || ''
+	const base = path?.split('?')[0] ?? ''
+	const trimmed = base.replace(/\/+$/, '')
+	return trimmed || (base.startsWith('/') ? '/' : '')
 }
 
 /** Normalize route query for `router.replace({ query })`. 中文：规范为 router 的 query 对象。 */
@@ -54,14 +59,15 @@ export interface TabNavigateWithQueryOptions {
 export function useTabs() {
 	const router = useRouter()
 	const { t } = useI18n()
-	const userStore = useUserStore()
+	const tabsStore = useTabsStore()
+	const uiStore = useUiStore()
 
 	// Remove redundant tabs ref and use store directly
 	const maxTabs: number = 10
 	const resetSignals = ref<Record<string, boolean>>({})
 
 	const activeTab = computed(() => {
-		return userStore.tagList.find((tab) => tab.active) || `Dashboard`
+		return tabsStore.tagList.find((tab) => tab.active) || `Dashboard`
 	})
 
 	const cachedTabs = ref<string[]>([])
@@ -89,7 +95,7 @@ export function useTabs() {
 		const normalizedPath = normalizeTabBasePath(path)
 
 		// Check for existing tab using store directly - check by path, name, OR index
-		const existingTab = userStore.tagList.find(
+		const existingTab = tabsStore.tagList.find(
 			(tab) =>
 				normalizeTabBasePath(tab.path) === normalizedPath ||
 				tab.name === name ||
@@ -97,12 +103,12 @@ export function useTabs() {
 		)
 
 		if (existingTab) {
-			console.log('Tab already exists, navigating to:', existingTab.name)
-			userStore.setActiveTab(existingTab.name)
-			userStore.changeMenuIndex(existingTab.index)
-			const tabBasePath = normalizeTabBasePath(existingTab.path)
+			tabsStore.setActiveTab(existingTab.name)
+			uiStore.changeMenuIndex(existingTab.index)
+			// Use the requested route path (also repairs old stored paths like `/`). 中文：使用请求的路由路径（并修正旧的存储路径如 `/`）。
+			const tabBasePath = normalizedPath
 			if (existingTab.path !== tabBasePath) {
-				userStore.setTagList({ ...existingTab, path: tabBasePath, active: true })
+				tabsStore.setTagList({ ...existingTab, path: tabBasePath, active: true })
 			}
 			return router
 				.replace(tabBasePath)
@@ -111,7 +117,7 @@ export function useTabs() {
 		}
 
 		// Check if max tabs reached - require confirmation before any changes
-		if (userStore.tagList.length >= maxTabs) {
+		if (tabsStore.tagList.length >= maxTabs) {
 			return new Promise((resolve) => {
 				ElMessageBox({
 					title: t('Layout.Notice'),
@@ -133,9 +139,8 @@ export function useTabs() {
 					icon: markRaw(QuestionFilled),
 				})
 					.then(() => {
-						console.log('more than 10~')
 						// Remove the latest tab based on timestamp and add new one
-						const newTagList = [...userStore.tagList]
+						const newTagList = [...tabsStore.tagList]
 
 						// Find the latest tab (highest timestamp), but don't remove Dashboard if it's the only tab
 						const latestTabIndex = newTagList.reduce((latestIndex, currentTab, currentIndex) => {
@@ -144,11 +149,6 @@ export function useTabs() {
 								: latestIndex
 						}, 0)
 
-						// PREVIOUS LOGIC (commented out) - Remove the oldest tab based on timestamp
-						// let oldestTabIndex = newTagList.reduce((oldestIndex, currentTab, currentIndex) => {
-						// 	return currentTab.timestamp < newTagList[oldestIndex].timestamp ? currentIndex : oldestIndex
-						// }, 0)
-
 						// Don't remove Dashboard if it's the only tab
 						if (newTagList.length === 1 && newTagList[0].name === 'Dashboard') {
 							console.warn("Cannot remove Dashboard tab when it's the only tab")
@@ -156,21 +156,8 @@ export function useTabs() {
 							return
 						}
 
-						// Log which tab is being removed
-						const tabToRemove = newTagList[latestTabIndex]
-						console.log(
-							`Removing latest tab: ${tabToRemove.name} (timestamp: ${tabToRemove.timestamp})`
-						)
-
-						// PREVIOUS LOGIC (commented out) - Remove the oldest tab
-						// const tabToRemove = newTagList[oldestTabIndex]
-						// console.log(`Removing oldest tab: ${tabToRemove.name} (timestamp: ${tabToRemove.timestamp})`)
-
 						// Remove the latest tab
 						newTagList.splice(latestTabIndex, 1)
-
-						// PREVIOUS LOGIC (commented out) - Remove the oldest tab
-						// newTagList.splice(oldestTabIndex, 1)
 
 						// Only add to cachedTabs after user confirms
 						if (!cachedTabs.value.includes(name)) {
@@ -190,13 +177,11 @@ export function useTabs() {
 						}
 						newTagList.push(newTab)
 
-						console.log(`Adding new tab: ${newTab.name}, total tabs: ${newTagList.length}`)
-
 						// Update the entire tag list in the store using bulk update
-						userStore.setTagListBulk(newTagList)
+						tabsStore.setTagListBulk(newTagList)
 
 						// Set the new tab as active
-						userStore.setActiveTab(name)
+						tabsStore.setActiveTab(name)
 						void router
 							.push(path)
 							.then(() => resolve(true))
@@ -204,8 +189,8 @@ export function useTabs() {
 					})
 					.catch(() => {
 						// User cancelled - don't add tab, don't navigate, stay on current tab
-						const lastTab = userStore.tagList[userStore.tagList.length - 1]
-						userStore.changeMenuIndex(lastTab.index)
+						const lastTab = tabsStore.tagList[tabsStore.tagList.length - 1]
+						uiStore.changeMenuIndex(lastTab.index)
 						resolve(false)
 					})
 			})
@@ -227,9 +212,9 @@ export function useTabs() {
 			specificTab,
 			data,
 		}
-		userStore.setTagList(newTab)
-		userStore.setActiveTab(name)
-		userStore.changeMenuIndex(index)
+		tabsStore.setTagList(newTab)
+		tabsStore.setActiveTab(name)
+		uiStore.changeMenuIndex(index)
 		return router
 			.push(path)
 			.then(() => true)
@@ -238,9 +223,9 @@ export function useTabs() {
 
 	/** Update stored tab path (e.g. after clearing deep-link query). 中文：更新标签页存储路径（如清除深链参数后）。 */
 	function updateTabPathByName(tabName: string, path: string): void {
-		const tab = userStore.tagList.find((item) => item.name === tabName)
+		const tab = tabsStore.tagList.find((item) => item.name === tabName)
 		if (!tab) return
-		userStore.setTagList({
+		tabsStore.setTagList({
 			...tab,
 			path,
 			timestamp: Date.now(),
@@ -254,7 +239,7 @@ export function useTabs() {
 		const tabBasePath = normalizeTabBasePath(basePath)
 		const routeQuery = toRouteQuery(query ?? {})
 
-		const existingTab = userStore.tagList.find(
+		const existingTab = tabsStore.tagList.find(
 			(tab) =>
 				normalizeTabBasePath(tab.path) === tabBasePath || tab.name === name || tab.index === index
 		)
@@ -266,9 +251,9 @@ export function useTabs() {
 				.catch(() => false)
 
 		if (existingTab) {
-			userStore.setActiveTab(existingTab.name)
-			userStore.changeMenuIndex(existingTab.index)
-			userStore.setTagList({
+			tabsStore.setActiveTab(existingTab.name)
+			uiStore.changeMenuIndex(existingTab.index)
+			tabsStore.setTagList({
 				...existingTab,
 				name,
 				fullName,
@@ -290,18 +275,16 @@ export function useTabs() {
 	}
 
 	const removeTab = (path: string): void => {
-		const updatedTagList = userStore.tagList.filter((tab) => tab.path !== path)
+		const updatedTagList = tabsStore.tagList.filter((tab) => tab.path !== path)
 
 		// Update store directly using bulk update
-		userStore.setTagListBulk(updatedTagList)
+		tabsStore.setTagListBulk(updatedTagList)
 
 		if (updatedTagList.length > 0) {
 			const lastTab = updatedTagList[updatedTagList.length - 1]
 			cachedTabs.value = cachedTabs.value.filter((cachedName) => cachedName !== lastTab.name)
-			userStore.setActiveTab(lastTab.name)
+			tabsStore.setActiveTab(lastTab.name)
 			resetSignals.value[path] = true // Signal reset for this tab
-			console.log('~removed')
-			console.log(resetSignals.value, 'signal', resetSignals.value[path])
 			void router.push(normalizeTabBasePath(lastTab.path))
 		} else if (updatedTagList.length === 1) {
 			ElMessage.error(t('Layout.At least one tab is required'))
@@ -319,26 +302,12 @@ export function useTabs() {
 
 	// Get the specific tab for the current active tab
 	const getActiveTabSpecificTab = computed(() => {
-		const activeTabData = userStore.tagList.find((tab) => tab.active)
+		const activeTabData = tabsStore.tagList.find((tab) => tab.active)
 		return activeTabData?.specificTab || null
 	})
 
-	// Test function to verify tab limit functionality (development only)
-	const testTabLimit = () => {
-		if (import.meta.env.DEV) {
-			console.log('🧪 Testing tab limit functionality...')
-			console.log('Current tabs:', userStore.tagList.length)
-			console.log('Max tabs:', maxTabs)
-
-			// Add test tabs to reach the limit
-			for (let i = 0; i < maxTabs + 2; i++) {
-				void addTab(`TestTab${i}`, `Test Tab ${i}`, `/test-${i}`, `${i}`, `test-${i}`)
-			}
-		}
-	}
-
 	return {
-		tabs: computed(() => userStore.tagList), // Return computed to maintain reactivity
+		tabs: computed(() => tabsStore.tagList), // Return computed to maintain reactivity
 		resetSignals,
 		cachedTabs,
 		addTab,
@@ -349,6 +318,5 @@ export function useTabs() {
 		activeTab,
 		acknowledgeReset,
 		getActiveTabSpecificTab,
-		testTabLimit,
 	}
 }
