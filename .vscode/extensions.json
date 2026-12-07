@@ -1,0 +1,10 @@
+{
+	"recommendations": [
+		"Vue.volar",
+		"esbenp.prettier-vscode",
+		"intellsmi.comment-translate",
+		"formulahendry.auto-rename-tag",
+		"antfu.unocss",
+		"aaron-bond.better-comments"
+	]
+}

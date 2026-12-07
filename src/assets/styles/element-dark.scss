@@ -1,0 +1,38 @@
+@use 'element-plus/theme-chalk/src/dark/css-vars.scss' as *;
+
+html.light {
+	--el-menu-bg-color: var(--el-bg-color);
+	--el-color-primary: #665fd1 !important;
+	--el-color-primary-light-3: #746dd6 !important;
+	--el-color-primary-light-5: #8e99f9 !important;
+	--el-color-primary-light-7: #b3bafb !important;
+	--el-color-primary-light-9: #e5e8fd !important;
+	--el-color-primary-dark-2: #4c4493 !important;
+	--el-text-primary-color: var(--el-color-primary);
+	--el-menu-primary-bg-color: var(--el-color-primary-light-9);
+	--el-hover-bg-color: #fcfcfc;
+	--el-hover-bg-color-lighter: #f0f2f5;
+
+	.el-switch {
+		--el-switch-off-color: #746dd6;
+	}
+}
+
+html.dark {
+	--el-menu-bg-color: var(--el-bg-color);
+	--el-color-primary: #746dd6 !important;
+	--el-color-primary-light-3: #675fc0 !important;
+	--el-color-primary-light-5: #5a52a9 !important;
+	--el-color-primary-light-7: #4c4493 !important;
+	--el-color-primary-light-9: #3f377c !important;
+	--el-color-primary-dark-2: #2e2859 !important;
+	--el-text-primary-color: var(--el-color-primary);
+	--el-menu-primary-bg-color: var(--el-color-primary-light-9);
+	--el-hover-bg-color: #3d444b;
+	--el-hover-bg-color-lighter: #6b757e;
+	--el-menu-active-color: #fff;
+
+	.el-switch {
+		--el-switch-on-color: #3d444b;
+	}
+}

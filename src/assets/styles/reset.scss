@@ -1,0 +1,350 @@
+$primary: #234786;
+$primary-light-1: #5472c6;
+$primary-light-2: #dfe3ff;
+$primary-light-3: #eff1fe;
+$text-normal: #444444;
+$text-danger: #ff4949;
+
+* {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+}
+
+img {
+	font-size: 0;
+}
+
+html,
+body {
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	// font-family: 'HelveticaNeue-Medium-Latin';
+	font-size: 12px;
+	line-height: 1.5;
+	font-family: 'Inter' !important;
+	color: $text-normal;
+}
+#app {
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+}
+
+.el-overlay {
+	background-color: var(--el-overlay-color-light) !important;
+}
+
+.el-form-item {
+	margin-bottom: 15px !important;
+}
+
+.el-form-item__label {
+	color: #646464 !important;
+}
+
+.el-message-box__title span {
+	font-size: 14px;
+}
+
+.el-message-box__status.el-message-box-icon--warning {
+	font-size: 22px !important;
+}
+
+.el-tabs__item.is-active,
+.el-tabs__item:hover,
+.el-menu-item.is-active {
+	color: var(--el-text-primary-color) !important;
+}
+
+.el-menu-item:hover,
+.el-sub-menu__title:hover {
+	background-color: var(--el-menu-primary-bg-color) !important;
+	color: var(--el-text-primary-color) !important;
+}
+
+.el-tabs--card > .el-tabs__header .el-tabs__item.is-active.is-closable {
+	background-color: var(--el-menu-primary-bg-color);
+}
+
+.el-tabs__active-bar {
+	background-color: var(--el-text-primary-color) !important;
+}
+
+.el-form-item__label {
+	font-size: 12px !important;
+	font-weight: 500;
+}
+
+.el-message-box__input {
+	margin: 20px 0;
+}
+
+.el-message-box__btns {
+	padding-top: 30px !important;
+}
+
+.page-container > .el-select__wrapper {
+	min-height: 40px !important;
+}
+
+.el-input-group__append,
+.el-input-group__prepend {
+	background-color: #909399 !important;
+	color: white !important;
+}
+
+.text-success {
+	color: var(--el-color-success);
+}
+
+.text-primary {
+	color: var(--el-color-primary);
+}
+
+.text-danger {
+	color: var(--el-color-danger);
+}
+
+.text-warning {
+	color: var(--el-color-warning);
+}
+
+.el-menu-item,
+.el-sub-menu__title,
+.el-tabs__item {
+	color: var(--el-menu-text-color) !important;
+
+	&.is-active {
+		color: var(--el-menu-active-color) !important;
+	}
+}
+
+// ============================================
+// DYNAMIC UTILITY CLASSES
+// ============================================
+
+// Dynamic Margin Utility Classes
+// Generate margin classes for all directions and values from 1-50px
+@for $i from 1 through 50 {
+	.m-#{$i} {
+		margin: #{$i}px;
+	}
+	.mt-#{$i} {
+		margin-top: #{$i}px;
+	}
+	.mr-#{$i} {
+		margin-right: #{$i}px;
+	}
+	.mb-#{$i} {
+		margin-bottom: #{$i}px;
+	}
+	.ml-#{$i} {
+		margin-left: #{$i}px;
+	}
+	.mx-#{$i} {
+		margin-left: #{$i}px;
+		margin-right: #{$i}px;
+	}
+	.my-#{$i} {
+		margin-top: #{$i}px;
+		margin-bottom: #{$i}px;
+	}
+}
+
+// Additional common values for larger margins
+@for $i from 60 through 100 {
+	@if $i % 10 == 0 {
+		.m-#{$i} {
+			margin: #{$i}px;
+		}
+		.mt-#{$i} {
+			margin-top: #{$i}px;
+		}
+		.mr-#{$i} {
+			margin-right: #{$i}px;
+		}
+		.mb-#{$i} {
+			margin-bottom: #{$i}px;
+		}
+		.ml-#{$i} {
+			margin-left: #{$i}px;
+		}
+		.mx-#{$i} {
+			margin-left: #{$i}px;
+			margin-right: #{$i}px;
+		}
+		.my-#{$i} {
+			margin-top: #{$i}px;
+			margin-bottom: #{$i}px;
+		}
+	}
+}
+
+// Dynamic Padding Utility Classes
+// Generate padding classes for all directions and values from 1-50px
+@for $i from 1 through 50 {
+	.p-#{$i} {
+		padding: #{$i}px;
+	}
+	.pt-#{$i} {
+		padding-top: #{$i}px;
+	}
+	.pr-#{$i} {
+		padding-right: #{$i}px;
+	}
+	.pb-#{$i} {
+		padding-bottom: #{$i}px;
+	}
+	.pl-#{$i} {
+		padding-left: #{$i}px;
+	}
+	.px-#{$i} {
+		padding-left: #{$i}px;
+		padding-right: #{$i}px;
+	}
+	.py-#{$i} {
+		padding-top: #{$i}px;
+		padding-bottom: #{$i}px;
+	}
+}
+
+// Additional common values for larger paddings
+@for $i from 60 through 100 {
+	@if $i % 10 == 0 {
+		.p-#{$i} {
+			padding: #{$i}px;
+		}
+		.pt-#{$i} {
+			padding-top: #{$i}px;
+		}
+		.pr-#{$i} {
+			padding-right: #{$i}px;
+		}
+		.pb-#{$i} {
+			padding-bottom: #{$i}px;
+		}
+		.pl-#{$i} {
+			padding-left: #{$i}px;
+		}
+		.px-#{$i} {
+			padding-left: #{$i}px;
+			padding-right: #{$i}px;
+		}
+		.py-#{$i} {
+			padding-top: #{$i}px;
+			padding-bottom: #{$i}px;
+		}
+	}
+}
+
+// Dynamic Width Utility Classes
+// Generate width classes for values from 1-50px
+@for $i from 1 through 50 {
+	.w-#{$i} {
+		width: #{$i}px;
+	}
+}
+
+// Additional common values for larger widths
+@for $i from 60 through 100 {
+	@if $i % 10 == 0 {
+		.w-#{$i} {
+			width: #{$i}px;
+		}
+	}
+}
+
+.el-button--primary {
+	background-color: #3c56b6 !important;
+	color: white !important;
+	border-color: #3c56b6 !important;
+	&.is-plain {
+		background-color: rgba(60, 86, 182, 0.1) !important;
+		color: #3c56b6 !important;
+	}
+	&:hover {
+		background-color: rgba(60, 86, 182, 0.1) !important;
+		color: #3c56b6 !important;
+		border-color: #3c56b6 !important;
+		&.is-plain {
+			background-color: #3c56b6 !important;
+			color: white !important;
+		}
+	}
+}
+
+.el-pagination.is-background .el-pager li.is-active {
+	background-color: #3c56b6 !important;
+	color: white !important;
+	border-color: #3c56b6 !important;
+	&:focus {
+		background-color: #3c56b6 !important;
+		color: white !important;
+		border-color: #3c56b6 !important;
+	}
+}
+
+.el-pagination.is-background .el-pager li:hover {
+	background-color: #3c56b6 !important;
+	color: white !important;
+	border-color: #3c56b6 !important;
+}
+
+.el-form--inline .el-form-item {
+	margin-right: 15px !important;
+}
+.el-checkbox.el-checkbox--large .el-checkbox__inner {
+	height: 20px !important;
+	width: 20px !important;
+}
+.el-checkbox__input.is-checked .el-checkbox__inner {
+	background-color: #3c56b6 !important;
+	border-color: #3c56b6 !important;
+}
+.el-select__wrapper.is-focused {
+	box-shadow: 0 0 0 1px #3c56b6 !important;
+}
+.el-select-dropdown__item {
+	&.is-selected {
+		color: #3c56b6 !important;
+	}
+	&.is-hovering {
+		background-color: rgba(35, 71, 134, 0.1) !important;
+	}
+}
+.el-dialog__headerbtn .el-dialog__close:hover {
+	color: #3c56b6 !important;
+}
+.el-dialog__headerbtn:hover {
+	.el-icon {
+		color: #3c56b6 !important;
+		fill: #3c56b6 !important;
+	}
+}
+.el-checkbox__input.is-checked + .el-checkbox__label {
+	color: #3c56b6 !important;
+}
+.el-input__wrapper.is-focus {
+	box-shadow: 0 0 0 1px #3c56b6 !important;
+}
+.el-button--primary.is-plain.is-disabled,
+.el-button--primary.is-disabled {
+	background-color: rgba(60, 86, 182, 0.1) !important;
+	border-color: rgba(60, 86, 182, 0.3) !important;
+	color: rgba(60, 86, 182, 0.3) !important;
+}
+.el-checkbox__input.is-indeterminate .el-checkbox__inner {
+	background-color: #3c56b6 !important;
+	border-color: #3c56b6 !important;
+}
+.action-buttons {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	.el-button {
+		margin-left: 0 !important;
+	}
+}

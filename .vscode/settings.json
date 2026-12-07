@@ -1,0 +1,11 @@
+{
+	"editor.defaultFormatter": "esbenp.prettier-vscode",
+	"editor.formatOnSave": true,
+	"editor.tabSize": 2,
+	"prettier.trailingComma": "es5",
+	"prettier.configPath": ".prettierrc",
+	"prettier.enableDebugLogs": true,
+	"prettier.prettierPath": "./node_modules/prettier",
+	"prettier.printWidth": 100,
+	"prettier.singleQuote": true
+}
